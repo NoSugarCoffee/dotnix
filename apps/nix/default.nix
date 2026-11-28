@@ -100,7 +100,7 @@ in
     # /etc/nix/nix.custom.conf only *appends* them (extra-substituters), so
     # the slow upstream is always tried first. This user-level list overrides
     # the order; nix falls back per-path to later entries automatically.
-    # cache.numtide.com serves llm-agents.nix packages (pi, orca, paperclip,
+    # cache.numtide.com serves llm-agents.nix packages (pi, orca, claude-desktop,
     # ...), which only hit when the flake's llm-agents pin matches.
     # nix-community.cachix.org is kept for other community builds.
     # nosugarcoffee.cachix.org serves NoSugarCoffee/nur-packages (albert
