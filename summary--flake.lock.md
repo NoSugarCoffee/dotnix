@@ -1,3 +1,3 @@
-`sha256: 09ea77e1e9982a13ba1995fa89831759b85f8c5c0f16b1e90809444d2e87ef45`
+`0fd600926be294c573d7cd371c5e0fa3fef53b5c07496fac3a89d45a0c52b6dd`
 
-Locks nixpkgs 26.05, nixpkgs-darwin, nixpkgs-unstable, Home Manager, llm-agents, nur-packages, and their transitive revisions. Current lock updates affect the external package source revisions and cache compatibility.
+Locks nixpkgs 26.05, nixpkgs-darwin 26.05-darwin, nixpkgs-unstable, Home Manager release-26.05, llm-agents, nur-packages, and supporting flake inputs. The current lock includes llm-agents revision `258e063b4dc28f433c3e3a3ec490905a466513ae` and nur-packages revision `d5c41b53976c4489789e3653f41339274071abd5`.
