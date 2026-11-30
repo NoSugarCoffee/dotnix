@@ -1,3 +1,3 @@
-`0fd600926be294c573d7cd371c5e0fa3fef53b5c07496fac3a89d45a0c52b6dd`
+`67ef6fbe0a61515daf99d41fd3af1f546201ae3f2abedf4590d5f74739c31493`
 
-Locks nixpkgs 26.05, nixpkgs-darwin 26.05-darwin, nixpkgs-unstable, Home Manager release-26.05, llm-agents, nur-packages, and supporting flake inputs. The current lock includes llm-agents revision `258e063b4dc28f433c3e3a3ec490905a466513ae` and nur-packages revision `d5c41b53976c4489789e3653f41339274071abd5`.
+Locks nixpkgs 26.05, nixpkgs-darwin 26.05-darwin, nixpkgs-unstable, Home Manager release-26.05, llm-agents, nur-packages, and supporting flake inputs. The current lock pins nixpkgs and nixpkgs-unstable to `d9479961`, Home Manager to `6480d7d8`, llm-agents to `e9bd8390`, and nur-packages to `6b758e93`.
