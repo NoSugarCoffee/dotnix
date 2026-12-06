@@ -58,8 +58,9 @@ Wire new agents by adding their attribute name to the `llmAgentsPackages` list i
 Names missing on a system are skipped automatically — do not cover a platform gap that
 `llm-agents` does not ship yet with a derivation of our own, here or in `nur-packages`.
 
-Currently taken from `llm-agents`: `apm`, `ccstatusline`, `claude-code`, `claude-desktop`,
-`grok-bot`, `orca`. Keep the README managed-packages table in sync when that set changes.
+Currently taken from `llm-agents`: `antigravity-cli`, `apm`, `ccstatusline`, `claude-code`,
+`claude-desktop`, `grok-bot`, `orca`. Keep the README managed-packages table in sync when that
+set changes.
 
 ## Boundary with dotai
 

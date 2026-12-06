@@ -113,6 +113,7 @@
           # our own.
           llmAgentsPackages = lib.optionals (llm-agents.packages ? ${system}) (
             lib.attrVals (lib.filter (name: llm-agents.packages.${system} ? ${name}) [
+              "antigravity-cli"
               "apm"
               "ccstatusline"
               "claude-code"
