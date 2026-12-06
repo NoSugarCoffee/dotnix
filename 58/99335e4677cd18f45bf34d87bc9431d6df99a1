@@ -1,0 +1,24 @@
+AGENTS.md
+  s_cba7712bd00313::t_891398f58f9750 61
+  s_cba7712bd00313::t_a18cd68a88a9cd 62-63
+flake.nix
+  s_cba7712bd00313::t_891398f58f9750 116
+README.md
+  s_cba7712bd00313::t_891398f58f9750 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "5899335e4677cd18f45bf34d87bc9431d6df99a1",
+  "prompts": {},
+  "sessions": {
+    "s_cba7712bd00313": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24bc6-092e-7480-a93d-fe88ae246c0c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
