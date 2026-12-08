@@ -6,7 +6,13 @@ _: {
   # the zellij keybindings work; it is ignored on Linux.
   programs.kitty = {
     enable = true;
-    themeFile = "Catppuccin-Mocha";
+    # kitty switches between these as the OS appearance changes; it overrides
+    # any single themeFile, so none is set.
+    autoThemeFiles = {
+      light = "Catppuccin-Latte";
+      dark = "Catppuccin-Mocha";
+      noPreference = "Catppuccin-Mocha";
+    };
     settings = {
       font_size = 14;
       macos_option_as_alt = "yes";

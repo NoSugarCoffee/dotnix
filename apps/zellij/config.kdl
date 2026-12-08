@@ -337,6 +337,11 @@ load_plugins {
 //
 theme "catppuccin-mocha"
 
+// Follow kitty, which switches palettes with the macOS appearance
+// (apps/kitty/default.nix); `theme` above applies until kitty reports one.
+theme_dark "catppuccin-mocha"
+theme_light "catppuccin-latte"
+
 // The name of the default layout to load on startup
 // Default: "default"
 // (Requires restart)
