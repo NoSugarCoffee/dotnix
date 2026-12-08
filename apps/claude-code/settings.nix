@@ -17,7 +17,9 @@
   # "opus" is the rolling alias for the newest Opus model, so this
   # tracks upgrades without pinning a dated model id.
   model = "opus";
-  theme = "dark";
+  # Follows kitty's palette, which tracks the macOS appearance; a fixed
+  # "dark" leaves the fullscreen TUI's selection unreadable on a light theme.
+  theme = "auto";
   tui = "fullscreen";
   remoteControlAtStartup = true;
   autoMemoryEnabled = false;
