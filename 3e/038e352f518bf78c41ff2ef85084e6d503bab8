@@ -1,0 +1,23 @@
+apps/zellij/config.kdl
+  s_c690273a25b0f6::t_a5a090b59cd2c0 340-344
+apps/kitty/default.nix
+  s_c690273a25b0f6::t_e2cbc22238f294 9-15
+apps/claude-code/settings.nix
+  s_c690273a25b0f6::t_ee1574119a2d6d 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "3e038e352f518bf78c41ff2ef85084e6d503bab8",
+  "prompts": {},
+  "sessions": {
+    "s_c690273a25b0f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd1086f-3892-4cb6-904e-69728b53345e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
