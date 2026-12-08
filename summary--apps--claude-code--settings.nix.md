@@ -1,2 +1,3 @@
-`a428e9c3777dd0f15cb49d747ad4f39aa2d48ebf8393c06020f9b2867689af33`
-Managed Claude settings configure proxy, agent teams, deny .env reads, bypass permissions, rolling opus model, fullscreen dark UI, remote control, and ccstatusline.
+`b180b736e112cf003b7b07ca2d38f41a2688c93b63f9c57548f3b7e961f6ccee`
+
+Managed Claude settings use proxy variables, agent teams, deny `.env` reads, bypass permissions, the rolling `opus` model, automatic theme selection, fullscreen TUI, remote control at startup, disabled auto memory, and ccstatusline.
