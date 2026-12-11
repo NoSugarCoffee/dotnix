@@ -118,6 +118,7 @@
               "ccstatusline"
               "claude-code"
               "claude-desktop"
+              "cursor-agent"
               "grok-bot"
               "orca"
             ]) llm-agents.packages.${system}
