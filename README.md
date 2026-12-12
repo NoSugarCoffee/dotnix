@@ -90,7 +90,6 @@ just switch
 | `just update` | Update flake inputs |
 | `just show` | Show flake outputs |
 | `just test` | Run the Python tests with CI's bash, rsync and GNU coreutils |
-| `just nix-proxy` | Route the Nix daemon's uncached downloads through Clash (macOS, sudo) |
 
 ## 🔄 Automated flake updates
 
@@ -144,7 +143,7 @@ line-level and fails loudly if either doesn't match.
 - **Ad-hoc-signed macOS apps are re-signed locally.** Nix builds like kitty and Albert carry a signature that changes with every rebuild, which silently invalidates Accessibility / Screen Recording grants. A switch re-signs their copies in `~/Applications/Home Manager Apps` with a self-signed `dotnix local code signing` certificate it creates in the login keychain, so grants survive updates. The first switch that migrates an app to this identity still changes its code identity once -- macOS treats that as a new app, so expect to re-grant Accessibility / Screen Recording for kitty and Albert one more time right after that switch; it then sticks across every rebuild after. Without a login keychain at `~/Library/Keychains/login.keychain-db` (headless activation, CI) it warns and leaves the copy ad-hoc signed instead of failing.
 - **Packages nixpkgs lacks** (the macOS repacks of OBS, Clash Verge, Pulsar, Albert, …) come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages), which follows each upstream release 4× a day and serves builds from `nosugarcoffee.cachix.org` on Apple Silicon and Linux (Intel Macs build them locally against the 26.05 pin); AI agents come from [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix), which has no Intel Mac builds. Neither needs anything here beyond `nix flake update`.
 - **China mirrors.** `scripts/bootstrap-macos.sh` adds TUNA/USTC substituters (SJTU dropped: it stalled on large NARs); check with `nix config show | grep substitut`.
-- **On macOS, the Nix daemon downloads through Clash.** Anything no cache has (unfree packages like the Android SDK, GitHub release assets) is fetched by the daemon, which ignores the shell's proxy. Bootstrap sets `impure-env` in `/etc/nix/nix.custom.conf` to the proxy in `lib/proxy.nix`; on a machine set up before that, run `just nix-proxy` once. Those downloads then fail while Clash Verge is down. `DOTNIX_DIRECT=1` (bootstrap and `just nix-proxy`) skips the write and, if a proxy-routing `impure-env` line is already there, removes it and restarts the daemon so uncached downloads go direct.
+- **On macOS, bootstrap configures Clash for build-time downloads** such as Android SDK archives and GitHub release assets. It sets `impure-env` in `/etc/nix/nix.custom.conf` using the proxy in `lib/proxy.nix`. On an existing installation, run `bash scripts/nix-daemon-proxy.sh` to apply the same settings. Keep Clash running for these downloads. Use `DOTNIX_DIRECT=1 bash scripts/nix-daemon-proxy.sh` to clear the build-time proxy.
 
 ## 📄 License
 

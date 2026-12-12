@@ -27,10 +27,6 @@ show:
 update:
     nix flake update
 
-# Route the Nix daemon's uncached downloads through the proxy in lib/proxy.nix (macOS, sudo).
-nix-proxy:
-    scripts/nix-daemon-proxy.sh
-
 # Run the Python test suite with the same bash, rsync and GNU coreutils as CI
 # (activation blocks call GNU-only flags like `readlink -m`).
 test:
