@@ -1,0 +1,21 @@
+AGENTS.md
+  s_ec826f60f3e1d9::t_da1157371f0e54 62-63
+flake.lock
+  s_ec826f60f3e1d9::t_211d795ffc2059 82-83,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "74027711d4f6d17b496d79f6098cc4eea1229450",
+  "prompts": {},
+  "sessions": {
+    "s_ec826f60f3e1d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26af4-4f62-7a10-b1c4-8a14713d3f0b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
