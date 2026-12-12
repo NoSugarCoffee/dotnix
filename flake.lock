@@ -110,11 +110,11 @@
     },
     "nixpkgs-darwin": {
       "locked": {
-        "lastModified": 1796950630,
-        "narHash": "sha256-j1iFJvKC281Gaa86UG7NnqKth6Lgh8860ihKcBnQrGA=",
+        "lastModified": 1797021115,
+        "narHash": "sha256-B6KlOB13I5hXv4sfAaOnTsbfArlDW1Lpwj4W3b1VxiY=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "4f20addfa414fa0a4a02818ed93f9f0c755d257b",
+        "rev": "7e1c7e7af07d7fbf59ad6068ae4c96f4eb85a2c4",
         "type": "github"
       },
       "original": {
@@ -142,11 +142,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796799557,
-        "narHash": "sha256-rrW2cA6jM5VYd2NOOsqf+MhcY+SbEPWKqzGN5HQ7pIY=",
+        "lastModified": 1796961681,
+        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1a679097240bd2402722c2ee3340320ee9b770c5",
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
         "type": "github"
       },
       "original": {
@@ -177,11 +177,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796978685,
-        "narHash": "sha256-YYmmTpYI4mc0vcKlIPEHO3Eakt9Xk0qxxmrXfSVa284=",
+        "lastModified": 1797066065,
+        "narHash": "sha256-5jimUNt/Hx+NSgQzzdUUUhv/puzi0TMVV9hESG9BK80=",
         "owner": "NoSugarCoffee",
         "repo": "nur-packages",
-        "rev": "d2196d631dd9833f0d2d07319533ffd129dd5d9e",
+        "rev": "da40f74f5c736ac556f885ff8f393d1c1b6ccad6",
         "type": "github"
       },
       "original": {
