@@ -1,0 +1,23 @@
+AGENTS.md
+  s_032d271632cdbd::t_1ee0d1214d654b 84
+README.md
+  s_032d271632cdbd::t_677a76e04e415f 146
+scripts/nix-daemon-proxy.sh
+  s_032d271632cdbd::t_28556ddf8909fc 289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "964f8480c348ec3c286182d96af3ae1b5c916957",
+  "prompts": {},
+  "sessions": {
+    "s_032d271632cdbd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a74-f67f-7e32-9ce1-67cbcedb9a53",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
