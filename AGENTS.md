@@ -59,8 +59,8 @@ Names missing on a system are skipped automatically — do not cover a platform 
 `llm-agents` does not ship yet with a derivation of our own, here or in `nur-packages`.
 
 Currently taken from `llm-agents`: `antigravity-cli`, `apm`, `ccstatusline`, `claude-code`,
-`claude-desktop`, `cursor-agent`, `grok-bot`, `orca`. Keep the README managed-packages table
-in sync when that set changes.
+`claude-desktop`, `codex`, `cursor-agent`, `grok-bot`, `orca`. Keep the README managed-packages
+table in sync when that set changes.
 
 ## Boundary with dotai
 
