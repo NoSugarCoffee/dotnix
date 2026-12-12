@@ -20,7 +20,7 @@
     };
 
     # Source of prebuilt AI-agent packages that nixpkgs doesn't carry or
-    # carries late (apm, ccstatusline, claude-desktop, grok-bot, orca, pi).
+    # carries late (apm, ccstatusline, claude-desktop, codex, grok-bot, orca, pi).
     # Intentionally *not* following our nixpkgs: its packages are built
     # against its own nixpkgs-unstable pin and cached on cache.numtide.com,
     # which only hits when the revisions match.
@@ -85,7 +85,7 @@
           # releases behind upstream, and Cursor nags to update on every launch.
           macshot = if system == "x86_64-darwin" then prev.macshot or null else unstable.macshot;
           code-cursor = if system == "x86_64-darwin" then prev.code-cursor else unstable.code-cursor;
-          codex = if system == "x86_64-darwin" then prev.codex else unstable.codex;
+          codex = llm-agents.packages.${system}.codex or prev.codex;
         };
       mkPkgsUnstable =
         system:
