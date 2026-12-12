@@ -286,7 +286,7 @@ if [[ "$check_only" != 1 ]] && dotnix_direct; then
   exit 0
 fi
 
-# Enable (just nix-proxy) is macOS / Determinate only. Probe after that so
+# Enabling the proxy is macOS / Determinate only. Probe after that so
 # Linux never hits macOS `nc -G` and reports a false "nothing is listening".
 if [[ "$check_only" != 1 && ! -e "$DOTNIX_NIX_DAEMON_PLIST" ]]; then
   echo "error: not a Determinate Nix install on macOS; configure the daemon proxy by hand" >&2
