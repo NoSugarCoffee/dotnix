@@ -1,3 +1,3 @@
-`sha256: 6d7830cfa70e8e4efb2e4436d3de1708b5037cf39ad9e6154ce450c3b6383b44`
+`sha256: a20f91ed42e559a6bf7fcf4eba3a6f26fcba3a12d8146262fff6a3adce1be728`
 
-Provides switch, build, generations, show, update, nix-proxy, and test recipes. Targets are derived from USER, architecture, and OS and use local-flake.sh for account resolution.
+Provides switch, build, generations, show, update, and test recipes. Targets are derived from USER, architecture, and OS and use local-flake.sh for account resolution.
