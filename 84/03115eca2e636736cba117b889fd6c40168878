@@ -1,0 +1,19 @@
+apps/codex/managed.toml
+  s_2869c78e8f43c2::t_45dea27e054584 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "8403115eca2e636736cba117b889fd6c40168878",
+  "prompts": {},
+  "sessions": {
+    "s_2869c78e8f43c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27df4-b371-7932-b48f-dd9ab8334e5c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
