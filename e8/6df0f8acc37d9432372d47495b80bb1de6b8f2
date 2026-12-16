@@ -1,0 +1,21 @@
+apps/discord/default.nix
+  s_b639cb42205e20::t_403e501d3168fa 1-4
+README.md
+  s_b639cb42205e20::t_403e501d3168fa 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "e86df0f8acc37d9432372d47495b80bb1de6b8f2",
+  "prompts": {},
+  "sessions": {
+    "s_b639cb42205e20": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "136ef207-935d-4efc-aea1-0559fdddd887",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
