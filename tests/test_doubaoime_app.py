@@ -94,7 +94,6 @@ class DoubaoImeActivationTest(unittest.TestCase):
             "pkill": "exit 0\n",
             "chown": "exit 0\n",
             "chmod": "exit 0\n",
-            "xattr": "exit 0\n",
         }
 
     def run_activation(
@@ -137,7 +136,7 @@ class DoubaoImeActivationTest(unittest.TestCase):
                 if "warnEcho" in line or re.search(r'^\s*echo ', line):
                     patched.append(line)
                 else:
-                    patched.append(re.sub(r"\bsudo\b", str(sudo_stub), line))
+                    patched.append(line.replace("/usr/bin/sudo", str(sudo_stub)))
             text = "\n".join(patched)
             env["PATH"] = f"{stubdir}{os.pathsep}{env.get('PATH', '')}"
         if "${" in text:
