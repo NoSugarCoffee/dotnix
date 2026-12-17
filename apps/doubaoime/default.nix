@@ -17,6 +17,7 @@ in
       dest=${lib.escapeShellArg "/Library/Input Methods/DoubaoIme.app"}
       destParent=$(dirname "$dest")
       staging="$destParent/.DoubaoIme.app.hm-new"
+      backup="$destParent/.DoubaoIme.app.hm-backup"
       marker=${lib.escapeShellArg "${config.xdg.stateHome}/home-manager/doubaoime-app-source"}
 
       copySentinelAttr=home-manager.copied
@@ -56,6 +57,18 @@ in
         fi
       }
 
+      runAsRoot() {
+        sudo "$@"
+      }
+
+      sudoAvailable() {
+        if [[ -t 0 ]]; then
+          sudo -v 2>/dev/null
+        else
+          sudo -n true 2>/dev/null
+        fi
+      }
+
       stopLocalImeProcesses() {
         /usr/bin/pkill -x DoubaoIme 2>/dev/null || true
         /usr/bin/pkill -x DoubaoImeSettings 2>/dev/null || true
@@ -70,36 +83,65 @@ in
         echo "would install $sourceApp to $dest" >&2
       else
         $DRY_RUN_CMD mkdir -p "$(dirname "$marker")"
-        if ! canWriteDestParent && ! sudo -n true 2>/dev/null; then
-          warnEcho "doubaoime: $destParent requires administrator rights; run \`just switch\` in Terminal so sudo can install the input method"
+        if ! sudoAvailable; then
+          warnEcho "doubaoime: $destParent requires administrator rights; run \`just switch\` in an interactive Terminal to install the input method"
         else
-          stopLocalImeProcesses
-          $DRY_RUN_CMD runPrivileged rm -rf "$staging"
-          if ! $DRY_RUN_CMD runPrivileged /usr/bin/ditto "$sourceApp" "$staging"; then
-            warnEcho "doubaoime: copying DoubaoIme.app to $destParent failed"
-          elif ! $DRY_RUN_CMD runPrivileged /bin/chmod -R u+rwX,g+rwX,o+rX "$staging"; then
-            warnEcho "doubaoime: could not set permissions on the staged input method"
-            $DRY_RUN_CMD runPrivileged rm -rf "$staging" || warnEcho "doubaoime: could not remove $staging"
-          elif ! $DRY_RUN_CMD /usr/bin/codesign --verify --deep --strict "$staging"; then
-            warnEcho "doubaoime: copied DoubaoIme.app failed signature verification; the previous input method was left in place"
-            $DRY_RUN_CMD runPrivileged rm -rf "$staging" || warnEcho "doubaoime: could not remove $staging"
-          elif ! stampApp "$staging" "$sourceApp"; then
-            warnEcho "doubaoime: failed to stamp DoubaoIme.app; leaving the previous input method in place"
-            $DRY_RUN_CMD runPrivileged rm -rf "$staging" || warnEcho "doubaoime: could not remove $staging"
-          else
-            if [[ -d "$dest" ]]; then
+          hadBackup=0
+          restoreBackup() {
+            if (( hadBackup )); then
               stopLocalImeProcesses
-              $DRY_RUN_CMD runPrivileged rm -rf "$dest"
+              runAsRoot rm -rf "$dest" 2>/dev/null || true
+              if runAsRoot mv "$backup" "$dest"; then
+                :
+              else
+                warnEcho "doubaoime: failed to restore the previous input method from $backup"
+              fi
+              hadBackup=0
             fi
-            if $DRY_RUN_CMD runPrivileged /usr/bin/chown -R root:staff "$staging" \
-              && $DRY_RUN_CMD runPrivileged mv "$staging" "$dest"; then
+          }
+
+          if [[ -d "$dest" ]] && hasCopySentinel "$dest"; then
+            stopLocalImeProcesses
+            $DRY_RUN_CMD runAsRoot rm -rf "$backup"
+            if $DRY_RUN_CMD runAsRoot mv "$dest" "$backup"; then
+              hadBackup=1
+            else
+              warnEcho "doubaoime: could not back up the existing input method; leaving it in place"
+            fi
+          fi
+
+          if (( hadBackup )) || [[ ! -e "$dest" ]]; then
+            $DRY_RUN_CMD runPrivileged rm -rf "$staging"
+            if ! $DRY_RUN_CMD runPrivileged /usr/bin/ditto "$sourceApp" "$staging"; then
+              warnEcho "doubaoime: copying DoubaoIme.app to $destParent failed"
+              restoreBackup
+            elif ! $DRY_RUN_CMD runAsRoot /bin/chmod -R u+rwX,go+rX "$staging"; then
+              warnEcho "doubaoime: could not set permissions on the staged input method"
+              $DRY_RUN_CMD runPrivileged rm -rf "$staging" || true
+              restoreBackup
+            elif ! $DRY_RUN_CMD /usr/bin/codesign --verify --deep --strict "$staging"; then
+              warnEcho "doubaoime: copied DoubaoIme.app failed signature verification; the previous input method was left in place"
+              $DRY_RUN_CMD runPrivileged rm -rf "$staging" || true
+              restoreBackup
+            elif ! stampApp "$staging" "$sourceApp"; then
+              warnEcho "doubaoime: failed to stamp DoubaoIme.app; leaving the previous input method in place"
+              $DRY_RUN_CMD runPrivileged rm -rf "$staging" || true
+              restoreBackup
+            elif ! $DRY_RUN_CMD runAsRoot /usr/bin/chown -R root:wheel "$staging"; then
+              warnEcho "doubaoime: could not set ownership on the staged input method"
+              $DRY_RUN_CMD runPrivileged rm -rf "$staging" || true
+              restoreBackup
+            elif $DRY_RUN_CMD runAsRoot mv "$staging" "$dest"; then
               stampApp "$dest" "$sourceApp"
-              /usr/bin/xattr -d -r com.apple.quarantine "$dest" 2>/dev/null || true
+              runAsRoot /usr/bin/xattr -d -r com.apple.quarantine "$dest" 2>/dev/null || true
+              $DRY_RUN_CMD runAsRoot rm -rf "$backup"
+              hadBackup=0
               $DRY_RUN_CMD ln -sfn "$sourceApp" "$marker"
               warnEcho "doubaoime: enable 豆包输入法 under System Settings → Keyboard → Input Sources; you may need to log out and back in"
             else
               warnEcho "doubaoime: failed to move DoubaoIme.app into $destParent"
               $DRY_RUN_CMD runPrivileged rm -rf "$staging" || true
+              restoreBackup
             fi
           fi
         fi
