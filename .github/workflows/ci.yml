@@ -21,7 +21,13 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+
+# macOS arm64 runners are scarce enough that a job can wait 15 minutes and be
+# cancelled unstarted; a superseded PR push should not hold one. Pushes to main
+# get their own group each, so every main commit is still checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   # Platform-independent, so it runs once rather than per-target. Every linter
@@ -35,9 +41,6 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      - uses: DeterminateSystems/magic-nix-cache-action@v14
-        with:
-          use-flakehub: false
       # Discovery rather than named modules: naming them meant every test file
       # added since the first one (session restore, release pins) silently
       # never ran here.
@@ -122,14 +125,6 @@ jobs:
             # deletes (orca v1.4.226).
             extra-substituters = https://cache.numtide.com https://nosugarcoffee.cachix.org
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
-      # Substituter backed by this repo's GitHub Actions cache. It uploads only
-      # paths no other configured cache has -- unfree fetches like
-      # google-chrome, i.e. what `nix build` would otherwise re-download on
-      # every run.
-      - uses: DeterminateSystems/magic-nix-cache-action@v14
-        with:
-          # FlakeHub Cache is the paid tier; stay on the free GHA cache.
-          use-flakehub: false
       - id: user
         run: echo "name=$(nix eval --raw .#username)" >> "$GITHUB_OUTPUT"
       - run: nix flake check
@@ -161,9 +156,6 @@ jobs:
           "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}"
           .
           "homeConfigurations.${{ steps.user.outputs.name }}-aarch64-darwin.activationPackage"
-      - uses: DeterminateSystems/magic-nix-cache-action@v14
-        with:
-          use-flakehub: false
       - run: nix build .#homeConfigurations.${{ steps.user.outputs.name }}-aarch64-darwin.activationPackage
 
       # Building the derivation only proves it evaluates and fetches/compiles.
