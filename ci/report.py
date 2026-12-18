@@ -42,7 +42,9 @@ LINT_STEPS = {
     "bootstrap": "新机器一键安装脚本改写账号后，配置无法使用",
 }
 # The steps of a build job that make up each layer.
-BUILD_STEPS = {"2": ("newbuilds", "build"), "3": ("activate",), "4": ("works",)}
+BUILD_STEPS = {"2": ("newbuilds", "build"), "3": ("activate",), "4": ("works",), "5": ("upgrade",)}
+# Layers only the weekly run has.
+WEEKLY_LAYERS = {"5"}
 NEWBUILDS_REASON = "检查这次依赖更新会不会让软件需要在本机编译时出错，详见日志"
 
 DRV_NAME = r"/nix/store/[a-z0-9]{32}-([^'\"]+?)\.drv"
@@ -101,6 +103,10 @@ def job_layers(job: str, outcomes: dict[str, str], reasons_dir: Path) -> dict[st
             status = "success"
         else:
             status = "skipped"
+        skipped_note = read_reason(reasons_dir, f"{steps[0]}.skipped") if status == "success" else ""
+        if skipped_note:
+            status = "skipped"
+            reasons.append(skipped_note)
         if status == "skipped" and blocked:
             reasons.append("上一层失败，没有运行")
         blocked = blocked or status in ("failure", "cancelled")
@@ -108,14 +114,15 @@ def job_layers(job: str, outcomes: dict[str, str], reasons_dir: Path) -> dict[st
     return layers
 
 
-def render_table(lint: dict, systems: dict[str, dict], full_build: bool) -> str:
+def render_table(lint: dict, systems: dict[str, dict], full_build: bool, weekly: bool) -> str:
     rows = []
     failed_layers = []
     lint_layer = lint.get("1", {"status": "", "reason": ""})
     rows.append(("1", STATUS.get(lint_layer["status"], lint_layer["status"]), lint_layer["reason"]))
     if lint_layer["status"] == "failure":
         failed_layers.append("1")
-    for layer in sorted(set(BUILD_STEPS) | {k for s in systems.values() for k in s}):
+    layers = set(BUILD_STEPS) if weekly else set(BUILD_STEPS) - WEEKLY_LAYERS
+    for layer in sorted(layers):
         results, reasons = [], []
         for system, layers in systems.items():
             entry = layers.get(layer, {"status": "", "reason": ""})
@@ -166,7 +173,7 @@ def main(argv: list[str]) -> int:
     p_layers.add_argument("--reasons", type=Path, required=True)
     p_layers.add_argument("--output", required=True, help="name of the step output to set")
 
-    sub.add_parser("table", help="reads LINT, MACOS, LINUX and HOME_CONFIGURATIONS from the environment")
+    sub.add_parser("table", help="reads LINT, MACOS, LINUX, HOME_CONFIGURATIONS and WEEKLY_RUN from the environment")
 
     args = parser.parse_args(argv)
     if args.command == "build-reason":
@@ -186,7 +193,12 @@ def main(argv: list[str]) -> int:
 
         lint = load("LINT")
         systems = {system: load(system.upper()) for system in ("macos", "linux")}
-        table = render_table(lint, systems, os.environ.get("HOME_CONFIGURATIONS") == "homeConfigurations")
+        table = render_table(
+            lint,
+            systems,
+            full_build=os.environ.get("HOME_CONFIGURATIONS") == "homeConfigurations",
+            weekly=os.environ.get("WEEKLY_RUN") == "true",
+        )
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as f:
