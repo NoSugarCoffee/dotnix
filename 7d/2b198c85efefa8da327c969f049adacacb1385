@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  e0e5773e916af7a9 1-5,10-11,21,40,151,178-179,182
+  s_a9f5677df247bf::t_81ccfdaef0aaa9 301-302
+  s_a9f5677df247bf::t_2f100a7971e173 279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "7d2b198c85efefa8da327c969f049adacacb1385",
+  "prompts": {
+    "e0e5773e916af7a9": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2cd445bc-ff25-43ac-ac6d-484295d2622e",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "NoSugarCoffee",
+      "messages_url": "https://usegitai.com/cas/0012f3a1459923371d48f69bd56c375ef7ed9eb5431ddf3dd74941ea778cdbb3",
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 13,
+      "overriden_lines": 0
+    }
+  }
+}
