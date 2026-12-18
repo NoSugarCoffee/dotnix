@@ -103,7 +103,7 @@
           ];
         };
       mkHomeConfiguration =
-        system:
+        { system, extraModules }:
         let
           isDarwin = lib.hasSuffix "darwin" system;
           homeDirectory = if isDarwin then "/Users/${username}" else "/home/${username}";
@@ -141,7 +141,7 @@
               homeDirectory
               ;
           };
-          modules = [ ./home.nix ];
+          modules = [ ./home.nix ] ++ extraModules;
         };
     in
     {
@@ -164,11 +164,44 @@
       inherit username;
 
       homeConfigurations = {
-        ${username} = mkHomeConfiguration "x86_64-linux";
-        "${username}-x86_64-linux" = mkHomeConfiguration "x86_64-linux";
-        "${username}-aarch64-darwin" = mkHomeConfiguration "aarch64-darwin";
-        "${username}-x86_64-darwin" = mkHomeConfiguration "x86_64-darwin";
+        ${username} = mkHomeConfiguration {
+          system = "x86_64-linux";
+          extraModules = [ ];
+        };
+        "${username}-x86_64-linux" = mkHomeConfiguration {
+          system = "x86_64-linux";
+          extraModules = [ ];
+        };
+        "${username}-aarch64-darwin" = mkHomeConfiguration {
+          system = "aarch64-darwin";
+          extraModules = [ ];
+        };
+        "${username}-x86_64-darwin" = mkHomeConfiguration {
+          system = "x86_64-darwin";
+          extraModules = [ ];
+        };
       };
+
+      # What CI builds for a hand-written pull request: the configuration
+      # above minus IntelliJ IDEA. Being unfree, it is on no binary cache, so
+      # every run downloads it from JetBrains and repacks it on the runner.
+      # Pushes to main, the weekly run and the flake-update PR (which is what
+      # moves its version) still build homeConfigurations, so a broken
+      # download shows up there.
+      pullRequestHomeConfigurations =
+        let
+          extraModules = [ { disabledModules = [ ./apps/intellij-idea ]; } ];
+        in
+        {
+          "${username}-x86_64-linux" = mkHomeConfiguration {
+            system = "x86_64-linux";
+            inherit extraModules;
+          };
+          "${username}-aarch64-darwin" = mkHomeConfiguration {
+            system = "aarch64-darwin";
+            inherit extraModules;
+          };
+        };
 
       devShells = forAllSystems (
         system:
