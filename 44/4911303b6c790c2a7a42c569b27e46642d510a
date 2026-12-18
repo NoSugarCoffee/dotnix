@@ -1,0 +1,39 @@
+tests/test_ci_checks.py
+  s_a9f5677df247bf::t_bd331a7d32b1f1 9,266-280
+  s_a9f5677df247bf::t_5f23fe1a26197e 218
+  s_a9f5677df247bf::t_5104829b0ea4d4 136,144,149-151,155-168
+ci/fresh-home.sh
+  s_a9f5677df247bf::t_2f100a7971e173 6,49-56,65
+.github/workflows/ci.yml
+  s_a9f5677df247bf::t_fabfca0925fa2d 327
+  s_a9f5677df247bf::t_2f100a7971e173 179,181-182,283-296,311
+  e0e5773e916af7a9 1-5,10-11,21,40,151,178,180,185
+ci/report.py
+  s_a9f5677df247bf::t_5104829b0ea4d4 46-47,117,124-125,196-199,201
+  s_a9f5677df247bf::t_5f23fe1a26197e 136-140
+  s_a9f5677df247bf::t_2f100a7971e173 45,106-109
+  s_a9f5677df247bf::t_fabfca0925fa2d 176,200
+ci/upgrade.sh
+  s_a9f5677df247bf::t_baccda36aae239 1-11,13-23,25-68
+  s_a9f5677df247bf::t_5104829b0ea4d4 12,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "444911303b6c790c2a7a42c569b27e46642d510a",
+  "prompts": {
+    "e0e5773e916af7a9": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2cd445bc-ff25-43ac-ac6d-484295d2622e",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "NoSugarCoffee",
+      "messages_url": "https://usegitai.com/cas/0012f3a1459923371d48f69bd56c375ef7ed9eb5431ddf3dd74941ea778cdbb3",
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 13,
+      "overriden_lines": 0
+    }
+  }
+}
