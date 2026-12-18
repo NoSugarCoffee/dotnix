@@ -298,9 +298,9 @@ jobs:
     needs: [lint, build]
     runs-on: ubuntu-latest
     steps:
+      # A plain shallow checkout: a sparse one fetches again for the files it
+      # leaves out, and that second fetch failed once on a network blip.
       - uses: actions/checkout@v6
-        with:
-          sparse-checkout: ci
       - run: python3 ci/report.py table
         env:
           LINT: ${{ needs.lint.outputs.layers }}
