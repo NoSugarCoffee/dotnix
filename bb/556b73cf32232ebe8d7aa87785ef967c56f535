@@ -1,0 +1,33 @@
+ci/smoke.py
+  s_a9f5677df247bf::t_5f23fe1a26197e 12,78,231,289
+ci/report.py
+  s_a9f5677df247bf::t_5f23fe1a26197e 129-133
+tests/test_ci_checks.py
+  s_a9f5677df247bf::t_5f23fe1a26197e 201
+ci/stubs.nix
+  s_a9f5677df247bf::t_5772dd031aa6b8 1-25,27-40,49-58,63-143
+  s_a9f5677df247bf::t_41047c2fdc259b 26
+  s_a9f5677df247bf::t_7d7e44ab39533c 41-48
+  s_a9f5677df247bf::t_f4cacd9e3f3920 59-62
+flake.nix
+  s_a9f5677df247bf::t_40b696744411f4 97,101,104,133,142,167,171,175,179,184-188,191,196,200,207-210
+ci/key-tools.toml
+  s_a9f5677df247bf::t_10732b637a9fc4 13,55
+  s_a9f5677df247bf::t_5f23fe1a26197e 14-17,49-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "bb556b73cf32232ebe8d7aa87785ef967c56f535",
+  "prompts": {},
+  "sessions": {
+    "s_a9f5677df247bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7206f7e6-f72a-4276-86fd-5cf88d848702",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
