@@ -5,9 +5,7 @@
   ...
 }:
 let
-  # Referenced by both the asdf pin and the @larksuite/cli paths below, which
-  # must agree on one Node tree.
-  nodeVersion = "26.7.0";
+  inherit (import ../../lib/asdf-node.nix) nodeVersion;
 in
 {
   home = {
