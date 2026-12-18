@@ -211,11 +211,18 @@ jobs:
       - name: Flake update adds no local builds on macOS
         id: newbuilds
         if: matrix.target == 'macos' && github.event_name == 'pull_request' && github.head_ref == 'chore/flake-update'
-        run: >-
-          scripts/new-local-builds.sh
-          "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}"
-          .
-          "homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage"
+        run: |
+          set -euo pipefail
+          if ! scripts/new-local-builds.sh \
+            "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}" \
+            . \
+            "homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage" \
+            2>&1 | tee "$RUNNER_TEMP/newbuilds.log"; then
+            if grep -q 'builds these locally' "$RUNNER_TEMP/newbuilds.log"; then
+              echo "这次依赖更新后，有软件在缓存里还没有、需要在本机编译；等缓存跟上后明天的更新会重试" > "$REASONS/newbuilds.txt"
+            fi
+            exit 1
+          fi
 
       - name: Build the configuration
         id: build
@@ -245,7 +252,7 @@ jobs:
           ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" "$(readlink -f result)/activate" 2>&1 \
             | tee "$RUNNER_TEMP/activate.log" || status=$?
           if [ "$status" -ne 0 ]; then
-            last=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/activate.log" | tail -n 1 | cut -c1-200)
+            last=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/activate.log" | tail -n 1 | cut -c1-200 || true)
             echo "安装脚本中途出错退出（退出码 $status）：\`$last\`" > "$REASONS/activate.txt"
             exit 1
           fi

@@ -112,7 +112,9 @@ class LayersTest(unittest.TestCase):
         self.assertIn("上一层失败", layers["4"]["reason"])
 
     def test_newbuilds_failure_is_layer_two(self) -> None:
-        layers = report.job_layers("macos", {"newbuilds": "failure", "build": "skipped"}, Path("/nonexistent"))
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "newbuilds.txt").write_text("这次依赖更新后，有软件在缓存里还没有\n")
+            layers = report.job_layers("macos", {"newbuilds": "failure", "build": "skipped"}, Path(tmp))
         self.assertEqual(layers["2"]["status"], "failure")
         self.assertIn("缓存", layers["2"]["reason"])
 
@@ -137,8 +139,15 @@ class LayersTest(unittest.TestCase):
 
     def test_table_all_green(self) -> None:
         ok = {"status": "success", "reason": ""}
-        table = report.render_table({"1": ok}, {"macos": {"2": ok, "3": ok, "4": ok}, "linux": {}}, full_build=True)
+        both = {"2": ok, "3": ok, "4": ok}
+        table = report.render_table({"1": ok}, {"macos": both, "linux": both}, full_build=True)
         self.assertIn("✅ 这套配置能在一台新机器上装好", table)
+
+    def test_table_with_a_leg_that_never_ran_is_not_green(self) -> None:
+        ok = {"status": "success", "reason": ""}
+        table = report.render_table({"1": ok}, {"macos": {"2": ok, "3": ok, "4": ok}, "linux": {}}, full_build=True)
+        self.assertNotIn("✅ 这套配置", table)
+        self.assertIn("⚪", table)
         self.assertIn("Linux ⏭ 未运行", table)
 
 
@@ -158,6 +167,20 @@ class SmokeTest(QuietTest):
         tools, apps = smoke.load_config(REPO / "ci" / "key-tools.toml")
         self.assertIn("npm", {t.bin for t in tools if t.via == "asdf"})
         self.assertIn("Google Chrome.app", {a.name for a in apps})
+
+    def test_bad_system_name_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp, "tools.toml")
+            config.write_text('[[tools]]\nbin = "git"\nsystems = ["darwin"]\n')
+            with self.assertRaises(ValueError):
+                smoke.load_config(config)
+
+    def test_missing_zsh_fails_every_tool(self) -> None:
+        tools = [smoke.Tool(bin="git", args=("--version",), systems=frozenset({"linux"}), via="profile")]
+        report_ = smoke.Report()
+        smoke.check_zsh(tools, "/nonexistent/zsh", Path("/tmp"), "u", report_)
+        self.assertEqual(len(report_.failed), 1)
+        self.assertIn("zsh", report_.failed[0][1])
 
     def test_bundle_problems(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -43,7 +43,7 @@ LINT_STEPS = {
 }
 # The steps of a build job that make up each layer.
 BUILD_STEPS = {"2": ("newbuilds", "build"), "3": ("activate",), "4": ("works",)}
-NEWBUILDS_REASON = "这次依赖更新后，有软件在缓存里还没有、需要在本机编译；等缓存跟上后明天的更新会重试"
+NEWBUILDS_REASON = "检查这次依赖更新会不会让软件需要在本机编译时出错，详见日志"
 
 DRV_NAME = r"/nix/store/[a-z0-9]{32}-([^'\"]+?)\.drv"
 BUILD_REASONS = [
@@ -127,11 +127,16 @@ def render_table(lint: dict, systems: dict[str, dict], full_build: bool) -> str:
         rows.append((layer, " · ".join(results), "<br>".join(reasons)))
 
     kind = "完整版（所有软件都真实下载）" if full_build else "PR 快速版（IntelliJ 等大型软件不下载）"
+    statuses = [lint_layer["status"]] + [
+        systems[system].get(layer, {"status": ""})["status"] for system in systems for layer, _, _ in rows[1:]
+    ]
     if failed_layers:
         first = failed_layers[0]
         verdict = f"❌ 第 {first} 层（{LAYERS[first][0]}）出了问题，原因见下表。"
-    else:
+    elif all(status == "success" for status in statuses):
         verdict = "✅ 这套配置能在一台新机器上装好并正常使用。"
+    else:
+        verdict = "⚪ 有检查被取消或没有运行，这次的结果不能说明配置是好是坏。"
     out = ["## 这次检查的结果", "", verdict, "", f"检查的是：{kind}", ""]
     out += ["| 层 | 检查什么 | 结果 | 失败原因 |", "|---|---|---|---|"]
     for layer, result, reason in rows:

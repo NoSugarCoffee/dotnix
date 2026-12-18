@@ -80,6 +80,8 @@ def load_config(path: Path) -> tuple[list[Tool], list[App]]:
     for tool in tools:
         if tool.via not in ("profile", "asdf"):
             raise ValueError(f"{path}: tool {tool.bin}: via must be profile or asdf, not {tool.via!r}")
+        if not tool.systems <= {"macos", "linux"}:
+            raise ValueError(f"{path}: tool {tool.bin}: systems must be macos and/or linux, not {sorted(tool.systems)}")
     for app in apps:
         if app.folder not in ("user", "system"):
             raise ValueError(f"{path}: app {app.name}: folder must be user or system, not {app.folder!r}")
@@ -120,6 +122,9 @@ def check_profile(tool: Tool, home: Path, user: str, report: Report) -> None:
         )
     except subprocess.TimeoutExpired:
         report.fail(what, f"关键工具 {tool.bin} 运行超过 {TOOL_TIMEOUT_S} 秒没有结束")
+        return
+    except OSError as exc:
+        report.fail(what, f"关键工具 {tool.bin} 无法启动：{exc}")
         return
     if result.returncode != 0:
         output = first_line(result.stderr) or first_line(result.stdout)
@@ -170,6 +175,9 @@ def check_zsh(tools: list[Tool], zsh: str, home: Path, user: str, report: Report
     except subprocess.TimeoutExpired:
         report.fail("zsh", f"在 zsh 里检查关键工具超过 {ZSH_TIMEOUT_S} 秒没有结束")
         return
+    except OSError as exc:
+        report.fail("zsh", f"zsh 无法启动（{zsh}）：{exc}")
+        return
     results, messages = parse_zsh_output(result.stdout)
     for tool in tools:
         what = f"{tool.bin}（新开的 zsh 终端）"
@@ -213,6 +221,8 @@ def bundle_problem(bundle: Path) -> str | None:
 
 
 def has_copy_sentinel(bundle: Path) -> bool:
+    if not bundle.is_dir() or not Path("/usr/bin/xattr").exists():
+        return False
     result = subprocess.run(
         ["/usr/bin/xattr", "-p", COPY_SENTINEL_ATTR, str(bundle)], capture_output=True, check=False
     )
@@ -237,7 +247,10 @@ def check_apps(apps: list[App], home: Path, full: bool, report: Report, system_a
     # Every bundle the profile ships, whether or not the list names it.
     shipped = home / ".nix-profile" / "Applications"
     for source in sorted(shipped.glob("*.app")) if shipped.is_dir() else []:
-        copies = [user_apps / source.name, system_apps / source.name]
+        system_copy = system_apps / source.name
+        # Only a copy this configuration stamped counts in /Applications; a
+        # preinstalled app of the same name would hide a missing copy.
+        copies = [user_apps / source.name] + ([system_copy] if has_copy_sentinel(system_copy) else [])
         copy = next((c for c in copies if c.is_dir()), None)
         what = f"应用 {source.name}（复制）"
         if copy is None:
