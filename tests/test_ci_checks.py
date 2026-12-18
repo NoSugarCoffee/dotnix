@@ -6,6 +6,7 @@ import contextlib
 import io
 import os
 import plistlib
+import re
 import shutil
 import stat
 import sys
@@ -244,6 +245,23 @@ class SmokeTest(QuietTest):
             self.assertIn("退出码 4", reasons["crash（新开的 zsh 终端）"])
             self.assertIn("系统自带", reasons["sh（新开的 zsh 终端）"])
             self.assertIn("找不到命令", reasons["nowhere（新开的 zsh 终端）"])
+
+
+class ShellVariableTest(unittest.TestCase):
+    """macOS runs workflow steps with its bash 3.2, which reads the first byte
+    of a Chinese character after `$name` as part of the name: `$short）`
+    failed with "unbound variable" under `set -u`. Brace such variables."""
+
+    def test_no_bare_variable_before_non_ascii(self) -> None:
+        bare = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])")
+        files = [REPO / ".github" / "workflows" / "ci.yml", *sorted((REPO / "ci").glob("*.sh"))]
+        found = [
+            f"{path.relative_to(REPO)}:{number}: {line.strip()}"
+            for path in files
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if bare.search(line)
+        ]
+        self.assertEqual(found, [], "write ${name} before a non-ASCII character")
 
 
 if __name__ == "__main__":
