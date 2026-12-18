@@ -133,7 +133,7 @@ class LayersTest(unittest.TestCase):
             "macos": {"2": ok, "3": ok, "4": ok},
             "linux": {"2": ok, "3": {"status": "failure", "reason": "a|b"}, "4": {"status": "skipped", "reason": "上一层失败，没有运行"}},
         }
-        table = report.render_table(lint, systems, full_build=False)
+        table = report.render_table(lint, systems, full_build=False, weekly=False)
         self.assertIn("第 3 层（安装）", table)
         self.assertIn("Linux：a\\|b", table)
         self.assertIn("PR 快速版", table)
@@ -141,15 +141,31 @@ class LayersTest(unittest.TestCase):
     def test_table_all_green(self) -> None:
         ok = {"status": "success", "reason": ""}
         both = {"2": ok, "3": ok, "4": ok}
-        table = report.render_table({"1": ok}, {"macos": both, "linux": both}, full_build=True)
+        table = report.render_table({"1": ok}, {"macos": both, "linux": both}, full_build=True, weekly=False)
         self.assertIn("✅ 这套配置能在一台新机器上装好", table)
 
     def test_table_with_a_leg_that_never_ran_is_not_green(self) -> None:
         ok = {"status": "success", "reason": ""}
-        table = report.render_table({"1": ok}, {"macos": {"2": ok, "3": ok, "4": ok}, "linux": {}}, full_build=True)
+        table = report.render_table(
+            {"1": ok}, {"macos": {"2": ok, "3": ok, "4": ok}, "linux": {}}, full_build=True, weekly=False
+        )
         self.assertNotIn("✅ 这套配置", table)
         self.assertIn("⚪", table)
         self.assertIn("Linux ⏭ 未运行", table)
+        self.assertNotIn("5 升级", table)
+
+    def test_weekly_table_has_upgrade_row(self) -> None:
+        ok = {"status": "success", "reason": ""}
+        layers = {"2": ok, "3": ok, "4": ok, "5": {"status": "failure", "reason": "从上周的配置（abc1234）升级时：x"}}
+        table = report.render_table({"1": ok}, {"macos": layers, "linux": layers}, full_build=True, weekly=True)
+        self.assertIn("第 5 层（升级）", table)
+
+    def test_upgrade_with_nothing_to_upgrade_from_is_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "upgrade.skipped.txt").write_text("上周的配置现在已经构建不出来\n")
+            outcomes = {"build": "success", "activate": "success", "works": "success", "upgrade": "success"}
+            layer = report.job_layers("linux", outcomes, Path(tmp))["5"]
+        self.assertEqual(layer, {"status": "skipped", "reason": "上周的配置现在已经构建不出来"})
 
 
 def make_bundle(path: Path, executable: str | None = "App", mode: int = 0o755) -> None:
