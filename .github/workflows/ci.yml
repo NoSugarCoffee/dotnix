@@ -23,10 +23,11 @@ permissions:
   contents: read
 
 # macOS arm64 runners are scarce enough that a job can wait 15 minutes and be
-# cancelled unstarted; a superseded PR push should not hold one. Pushes to main
-# get their own group each, so every main commit is still checked.
+# cancelled unstarted; a superseded PR push should not hold one. Group by PR
+# number (not head_ref) so forks that share a branch name cannot cancel each
+# other; pushes to main and schedules each get their own run_id group.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:
