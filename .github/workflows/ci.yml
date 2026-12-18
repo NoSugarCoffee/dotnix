@@ -43,6 +43,8 @@ jobs:
   # wrong at once instead of one thing per push.
   lint:
     runs-on: ubuntu-latest
+    outputs:
+      layers: ${{ steps.report.outputs.layers }}
     steps:
       - uses: actions/checkout@v6
       - uses: DeterminateSystems/determinate-nix-action@v3
@@ -50,10 +52,13 @@ jobs:
       # added since the first one (session restore, release pins) silently
       # never ran here.
       - name: Test
+        id: test
         run: |
           nix shell --inputs-from . nixpkgs#rsync --command \
             python3 -m unittest discover -s tests -t tests -v
       - name: Lint
+        id: lint
+        if: ${{ !cancelled() }}
         run: |
           nix shell --inputs-from . \
             nixpkgs#statix nixpkgs#deadnix nixpkgs#nixfmt \
@@ -76,20 +81,37 @@ jobs:
               run nixfmt     nixfmt --check $(git ls-files "*.nix")
               run ruff       ruff check $(git ls-files "*.py")
               run shellcheck shellcheck \
-                $(git ls-files "scripts/*.sh" ".github/workflows/scripts/*.sh")
+                $(git ls-files "scripts/*.sh" "ci/*.sh" ".github/workflows/scripts/*.sh")
 
               exit $status
             '
 
-      # nix flake check does not instantiate home.packages, and the macOS job
-      # below only builds aarch64-darwin. Importing nixpkgs-unstable throws on
-      # x86_64-darwin; force the package list for every homeConfiguration.
+      - name: nix flake check
+        id: flakecheck
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if ! nix flake check 2>&1 | tee "$RUNNER_TEMP/flakecheck.log"; then
+            python3 ci/report.py build-reason "$RUNNER_TEMP/flakecheck.log" > "$RUNNER_TEMP/flakecheck.txt"
+            exit 1
+          fi
+
+      # nix flake check does not instantiate home.packages, and the build job
+      # below only builds aarch64-darwin and x86_64-linux. Importing
+      # nixpkgs-unstable throws on x86_64-darwin; force the package list for
+      # every homeConfiguration.
       - name: Evaluate home.packages for every homeConfiguration
+        id: eval
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           user=$(nix eval --raw .#username)
           for name in "$user" "${user}-x86_64-linux" "${user}-aarch64-darwin" "${user}-x86_64-darwin"; do
-            count=$(nix eval ".#homeConfigurations.\"${name}\".config.home.packages" --apply 'ps: assert builtins.all (p: builtins.isString p.drvPath) ps; builtins.length ps')
+            if ! count=$(nix eval ".#homeConfigurations.\"${name}\".config.home.packages" --apply 'ps: assert builtins.all (p: builtins.isString p.drvPath) ps; builtins.length ps' 2> "$RUNNER_TEMP/eval.log"); then
+              cat "$RUNNER_TEMP/eval.log" >&2
+              echo "$name：$(python3 ci/report.py build-reason "$RUNNER_TEMP/eval.log")" > "$RUNNER_TEMP/eval.txt"
+              exit 1
+            fi
             echo "$name: $count packages"
           done
 
@@ -102,6 +124,8 @@ jobs:
       # account/home the repo never named. `git archive` reproduces the
       # no-.git download without a network fetch.
       - name: bootstrap's $USER/$HOME injection still works
+        id: bootstrap
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           src="$(mktemp -d)/dotnix"
@@ -114,28 +138,43 @@ jobs:
           nix eval --raw "$src#homeConfigurations.\"ci-user-x86_64-linux\".activationPackage.drvPath" > /dev/null
           echo "injected account evaluates cleanly"
 
-  build-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      # The same Nix as the owner's machines (scripts/bootstrap-macos.sh).
-      - uses: DeterminateSystems/determinate-nix-action@v3
-        with:
-          extra-conf: |
-            # llm-agents' packages (orca, paperclip, ...) are built and cached
-            # only on cache.numtide.com, nur-packages' (albert, obs, ...) only
-            # on nosugarcoffee.cachix.org. Without them CI recompiles albert
-            # and refetches vendor release assets, which upstream sometimes
-            # deletes (orca v1.4.226).
-            extra-substituters = https://cache.numtide.com https://nosugarcoffee.cachix.org
-            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
-      - id: user
-        run: echo "name=$(nix eval --raw .#username)" >> "$GITHUB_OUTPUT"
-      - run: nix flake check
-      - run: nix build ".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-x86_64-linux.activationPackage"
+      - name: Record the result for the summary
+        id: report
+        if: ${{ always() }}
+        run: >-
+          python3 ci/report.py layers --job lint --reasons "$RUNNER_TEMP" --output layers
+          --outcome test=${{ steps.test.outcome }}
+          --outcome lint=${{ steps.lint.outcome }}
+          --outcome flakecheck=${{ steps.flakecheck.outcome }}
+          --outcome eval=${{ steps.eval.outcome }}
+          --outcome bootstrap=${{ steps.bootstrap.outcome }}
 
-  build-macos:
-    runs-on: macos-latest
+  # One job per platform, each the path a new machine takes: build the
+  # configuration (layer 2), activate it in an empty home (layer 3), then run
+  # the key tools and check the apps (layer 4). fail-fast is off so a macOS
+  # failure still reports what Linux found, and the reverse.
+  build:
+    name: build-${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            runner: ubuntu-latest
+            system: x86_64-linux
+            homes: /home
+          - target: macos
+            runner: macos-latest
+            system: aarch64-darwin
+            homes: /Users
+    runs-on: ${{ matrix.runner }}
+    env:
+      REASONS: /tmp/dotnix-reasons
+    # A matrix job has one set of outputs, filled in by whichever leg sets
+    # each; every leg sets only its own name.
+    outputs:
+      layers_linux: ${{ steps.report.outputs.layers_linux }}
+      layers_macos: ${{ steps.report.outputs.layers_macos }}
     steps:
       - uses: actions/checkout@v6
       # The same Nix as the owner's machines (scripts/bootstrap-macos.sh).
@@ -149,83 +188,122 @@ jobs:
             # deletes (orca v1.4.226).
             extra-substituters = https://cache.numtide.com https://nosugarcoffee.cachix.org
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
+            # A cache answering 504 for a path no cache has (the profile's
+            # own user-environment) failed activation once; build it instead.
+            fallback = true
       # Evaluation fetches the flake's inputs one after another, and each of
       # the five nixpkgs copies takes ~30 s to unpack on a macOS runner;
       # this fetches them all at once. Linux unpacks fast enough not to gain.
       - name: Prefetch flake inputs
+        if: matrix.target == 'macos'
         run: nix flake prefetch-inputs .
       - id: user
-        run: echo "name=$(nix eval --raw .#username)" >> "$GITHUB_OUTPUT"
+        run: |
+          user=$(nix eval --raw .#username)
+          echo "name=$user" >> "$GITHUB_OUTPUT"
+          echo "home=${{ matrix.homes }}/$user" >> "$GITHUB_OUTPUT"
+          # Each layer's step writes its failure reason here for the summary.
+          # World-writable: on Linux the checks run as the new account.
+          mkdir -p "$REASONS"
+          chmod 1777 "$REASONS"
       # Only the flake-update bot's PR: a hand-written PR adding a package
       # nobody caches is a deliberate choice, not cache lag.
       - name: Flake update adds no local builds on macOS
-        if: github.event_name == 'pull_request' && github.head_ref == 'chore/flake-update'
-        run: >-
-          scripts/new-local-builds.sh
-          "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}"
-          .
-          "homeConfigurations.${{ steps.user.outputs.name }}-aarch64-darwin.activationPackage"
-      - run: nix build ".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-aarch64-darwin.activationPackage"
-
-      # Building the derivation only proves it evaluates and fetches/compiles.
-      # A new Mac needs the activation *scripts* to also run cleanly, so
-      # actually run them here against a throwaway home directory that
-      # matches home.nix's homeDirectory for Darwin.
-      - name: Activate the configuration end-to-end
-        env:
-          USERNAME: ${{ steps.user.outputs.name }}
+        id: newbuilds
+        if: matrix.target == 'macos' && github.event_name == 'pull_request' && github.head_ref == 'chore/flake-update'
         run: |
           set -euo pipefail
-          sudo mkdir -p "/Users/$USERNAME"
-          sudo chown "$(id -u):$(id -g)" "/Users/$USERNAME"
-          HOME="/Users/$USERNAME" USER="$USERNAME" LOGNAME="$USERNAME" "$(readlink -f result)/activate"
-
-      # Standalone Home Manager (no nix-darwin) keeps its profile at
-      # ~/.local/state/nix/profiles/home-manager, not ~/.nix-profile -- so
-      # search rather than assume an exact nesting under it.
-      - name: Smoke-test the activated profile
-        env:
-          USERNAME: ${{ steps.user.outputs.name }}
-        run: |
-          set -euo pipefail
-          export HOME="/Users/$USERNAME"
-          echo "== $HOME layout (depth 4) =="
-          find -L "$HOME" -maxdepth 4 | sort
-
-          codex_bin=$(find -L "$HOME/.local/state/nix/profiles" -maxdepth 4 -type f -name codex -perm -111 -print -quit)
-          chrome_app=$(find -L "$HOME/Applications" -maxdepth 4 -iname "Google Chrome.app" -print -quit)
-          marker_dir="$HOME/.local/state/home-manager/copied-system-apps"
-          sys_app=""
-          for candidate in Tailscale.app OBS.app; do
-            if [[ -d "/Applications/$candidate" && -f "$marker_dir/$candidate" ]]; then
-              sys_app="/Applications/$candidate"
-              break
+          if ! scripts/new-local-builds.sh \
+            "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}" \
+            . \
+            "homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage" \
+            2>&1 | tee "$RUNNER_TEMP/newbuilds.log"; then
+            if grep -q 'builds these locally' "$RUNNER_TEMP/newbuilds.log"; then
+              echo "这次依赖更新后，有软件在缓存里还没有、需要在本机编译；等缓存跟上后明天的更新会重试" > "$REASONS/newbuilds.txt"
             fi
-          done
+            exit 1
+          fi
 
-          echo "codex:       ${codex_bin:-NOT FOUND}"
-          echo "chrome:      ${chrome_app:-NOT FOUND}"
-          echo "sys-ext app: ${sys_app:-NOT FOUND}"
-
-          test -n "$codex_bin"
-          test -n "$chrome_app"
-          test -n "$sys_app"
-          /usr/bin/xattr -p home-manager.copied "$sys_app"
-
-      # The activation log proving a tool installed says nothing about a real
-      # terminal finding it: sessionPath only reaches PATH if the managed
-      # ~/.zshrc sources home-manager's session vars. Simulate what a user
-      # actually gets -- an interactive zsh -- and require the asdf shims to
-      # resolve there (this caught "command not found: npm" on a real Mac).
-      - name: Smoke-test PATH in an interactive zsh
-        env:
-          USERNAME: ${{ steps.user.outputs.name }}
+      - name: Build the configuration
+        id: build
         run: |
           set -euo pipefail
-          export HOME="/Users/$USERNAME"
-          npm_path=$(/bin/zsh -i -c 'command -v npm' 2>/dev/null | tail -1 || true)
-          lark_path=$(/bin/zsh -i -c 'command -v lark-cli' 2>/dev/null | tail -1 || true)
-          echo "npm:      ${npm_path:-NOT FOUND}"
-          echo "lark-cli: ${lark_path:-NOT FOUND}"
-          [ "$npm_path" = "$HOME/.asdf/shims/npm" ]
-          [ "$lark_path" = "$HOME/.asdf/shims/lark-cli" ]
+          attr=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage"
+          if ! nix build "$attr" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+            python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
+            exit 1
+          fi
+
+      # Run the activation scripts in an empty home at the path the
+      # configuration names, the way the first `just switch` on a new
+      # machine does (see ci/fresh-home.sh). Steps that may fail on a laptop
+      # without breaking the switch only print a warning, so the exit status
+      # alone proves little: ci/activation_log.py fails the step on any
+      # warning or error line.
+      - name: Install into an empty home
+        id: activate
+        env:
+          USERNAME: ${{ steps.user.outputs.name }}
+          NEW_HOME: ${{ steps.user.outputs.home }}
+        run: |
+          set -euo pipefail
+          ci/fresh-home.sh create "$USERNAME" "$NEW_HOME"
+          status=0
+          ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" "$(readlink -f result)/activate" 2>&1 \
+            | tee "$RUNNER_TEMP/activate.log" || status=$?
+          if [ "$status" -ne 0 ]; then
+            last=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/activate.log" | tail -n 1 | cut -c1-200 || true)
+            echo "安装脚本中途出错退出（退出码 $status）：\`$last\`" > "$REASONS/activate.txt"
+            exit 1
+          fi
+          python3 ci/activation_log.py "$RUNNER_TEMP/activate.log" \
+            --allowlist ci/activation-allowlist.txt --reason "$REASONS/activate.txt"
+
+      # Every tool in ci/key-tools.toml must run, from the profile and from a
+      # new interactive zsh, and every app must be a complete bundle.
+      # The new account on Linux may not read the runner's checkout, so the
+      # checks run from a copy.
+      - name: Check the key tools and apps work
+        id: works
+        env:
+          USERNAME: ${{ steps.user.outputs.name }}
+          NEW_HOME: ${{ steps.user.outputs.home }}
+        run: |
+          set -euo pipefail
+          checks=$(mktemp -d /tmp/dotnix-ci.XXXXXX)
+          cp -R ci "$checks/"
+          chmod -R a+rX "$checks"
+          ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" python3 "$checks/ci/smoke.py" \
+            --system ${{ matrix.target }} --home "$NEW_HOME" --user "$USERNAME" \
+            ${{ env.HOME_CONFIGURATIONS == 'homeConfigurations' && '--full' || '' }} \
+            --reason "$REASONS/works.txt"
+
+      - name: Show the home layout after a failure
+        if: failure() && steps.activate.outcome != 'skipped'
+        run: find -L "${{ steps.user.outputs.home }}" -maxdepth 4 2>/dev/null | sort
+
+      - name: Record the result for the summary
+        id: report
+        if: ${{ always() }}
+        run: >-
+          python3 ci/report.py layers --job ${{ matrix.target }}
+          --reasons "$REASONS" --output layers_${{ matrix.target }}
+          --outcome newbuilds=${{ steps.newbuilds.outcome }}
+          --outcome build=${{ steps.build.outcome }}
+          --outcome activate=${{ steps.activate.outcome }}
+          --outcome works=${{ steps.works.outcome }}
+
+  # The plain-Chinese table on the run's summary page, one row per layer.
+  summary:
+    if: ${{ always() }}
+    needs: [lint, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: ci
+      - run: python3 ci/report.py table
+        env:
+          LINT: ${{ needs.lint.outputs.layers }}
+          LINUX: ${{ needs.build.outputs.layers_linux }}
+          MACOS: ${{ needs.build.outputs.layers_macos }}
