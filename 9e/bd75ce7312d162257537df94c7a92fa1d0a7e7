@@ -1,0 +1,27 @@
+ci/report.py
+  s_a9f5677df247bf::t_f417ce64a590f5 46,130-132,136,138-139
+tests/test_ci_checks.py
+  s_a9f5677df247bf::t_f417ce64a590f5 115-117,142-143,145-150,171-183
+ci/smoke.py
+  s_a9f5677df247bf::t_f417ce64a590f5 83-84,126-128,178-180,224-225,250-253
+.github/workflows/ci.yml
+  s_a9f5677df247bf::t_f417ce64a590f5 214-225,255
+ci/activation-allowlist.txt
+  s_a9f5677df247bf::t_f417ce64a590f5 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "9ebd75ce7312d162257537df94c7a92fa1d0a7e7",
+  "prompts": {},
+  "sessions": {
+    "s_a9f5677df247bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7206f7e6-f72a-4276-86fd-5cf88d848702",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
