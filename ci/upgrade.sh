@@ -7,9 +7,9 @@
 #   upgrade.sh <user> <home> <attribute> <new activation package> <reasons dir>
 #
 # Only the new activation's output is scanned: last week's warnings were last
-# week's to fix. If last week's configuration no longer builds (a vendor
-# pulled a download), there is nothing to upgrade from; that is written to
-# <reasons dir>/upgrade.skipped.txt and the step passes.
+# week's to fix. If last week's configuration no longer builds because a
+# vendor pulled a download, there is nothing to upgrade from; that is written
+# to <reasons dir>/upgrade.skipped.txt and the step passes.
 set -euo pipefail
 
 user=$1
@@ -27,10 +27,26 @@ fi
 short=${old_rev:0:7}
 echo "upgrading from $old_rev"
 
+# A failed build is retried once, so a network blip does not pass for "can't
+# build". Only a download the vendor no longer serves (404, or a different
+# file under the same URL) means there is nothing to upgrade from; any other
+# failure is reported.
 old_link=$(mktemp -d)/old
-if ! nix build --out-link "$old_link" "git+file://$PWD?rev=$old_rev#$attribute"; then
-  echo "上周的配置（${short}）现在已经构建不出来，这次没法测升级" > "$reasons/upgrade.skipped.txt"
-  exit 0
+build_log=$(mktemp)
+built=0
+for _ in 1 2; do
+  if nix build --out-link "$old_link" "git+file://$PWD?rev=$old_rev#$attribute" 2>&1 | tee "$build_log"; then
+    built=1
+    break
+  fi
+done
+if [[ $built -eq 0 ]]; then
+  if grep -qE 'HTTP error 404|hash mismatch in fixed-output derivation' "$build_log"; then
+    echo "上周的配置（${short}）用到的下载文件已被厂商删除或替换，这次没法测升级" > "$reasons/upgrade.skipped.txt"
+    exit 0
+  fi
+  echo "上周的配置（${short}）构建失败：$(python3 "$here/report.py" build-reason "$build_log")" > "$reasons/upgrade.txt"
+  exit 1
 fi
 
 "$here/fresh-home.sh" reset "$user" "$home"
