@@ -126,7 +126,11 @@ def render_table(lint: dict, systems: dict[str, dict], full_build: bool) -> str:
                 failed_layers.append(layer)
         rows.append((layer, " · ".join(results), "<br>".join(reasons)))
 
-    kind = "完整版（所有软件都真实下载）" if full_build else "PR 快速版（IntelliJ 等大型软件不下载）"
+    kind = (
+        "完整版（所有软件都真实下载）"
+        if full_build
+        else "PR 快速版（IntelliJ、Chrome、Cursor 等大型软件用替身代替，不下载）"
+    )
     statuses = [lint_layer["status"]] + [
         systems[system].get(layer, {"status": ""})["status"] for system in systems for layer, _, _ in rows[1:]
     ]

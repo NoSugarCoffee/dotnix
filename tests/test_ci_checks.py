@@ -198,7 +198,7 @@ class SmokeTest(QuietTest):
             home = Path(tmp, "home")
             make_bundle(home / ".nix-profile" / "Applications" / "Thing.app")
             report_ = smoke.Report()
-            smoke.check_apps([], home, full=False, report=report_, system_apps=Path(tmp, "sys"))
+            smoke.check_apps([], home, report=report_, system_apps=Path(tmp, "sys"))
             self.assertEqual(len(report_.failed), 1)
             self.assertIn("没有被复制", report_.failed[0][1])
 

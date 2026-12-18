@@ -275,7 +275,6 @@ jobs:
           chmod -R a+rX "$checks"
           ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" python3 "$checks/ci/smoke.py" \
             --system ${{ matrix.target }} --home "$NEW_HOME" --user "$USERNAME" \
-            ${{ env.HOME_CONFIGURATIONS == 'homeConfigurations' && '--full' || '' }} \
             --reason "$REASONS/works.txt"
 
       - name: Show the home layout after a failure

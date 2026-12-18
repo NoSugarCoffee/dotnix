@@ -9,7 +9,7 @@ go and java, and finding those would hide broken PATH wiring.
 On macOS every app the profile ships must also have been copied out as a
 complete bundle, plus the apps the list names.
 
-Usage: smoke.py --system macos|linux --home DIR --user NAME [--full]
+Usage: smoke.py --system macos|linux --home DIR --user NAME
                 [--config ci/key-tools.toml] [--reason FILE]
 """
 
@@ -48,7 +48,6 @@ class Tool:
 class App:
     name: str
     folder: str
-    full: bool
 
 
 @dataclass
@@ -76,7 +75,7 @@ def load_config(path: Path) -> tuple[list[Tool], list[App]]:
         )
         for t in data.get("tools", [])
     ]
-    apps = [App(name=a["name"], folder=a["folder"], full=a.get("full", False)) for a in data.get("apps", [])]
+    apps = [App(name=a["name"], folder=a["folder"]) for a in data.get("apps", [])]
     for tool in tools:
         if tool.via not in ("profile", "asdf"):
             raise ValueError(f"{path}: tool {tool.bin}: via must be profile or asdf, not {tool.via!r}")
@@ -229,11 +228,9 @@ def has_copy_sentinel(bundle: Path) -> bool:
     return result.returncode == 0
 
 
-def check_apps(apps: list[App], home: Path, full: bool, report: Report, system_apps: Path) -> None:
+def check_apps(apps: list[App], home: Path, report: Report, system_apps: Path) -> None:
     user_apps = home / USER_APPS
     for app in apps:
-        if app.full and not full:
-            continue
         bundle = (user_apps if app.folder == "user" else system_apps) / app.name
         what = f"应用 {app.name}"
         problem = bundle_problem(bundle)
@@ -268,7 +265,6 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--system", choices=["macos", "linux"], required=True)
     parser.add_argument("--home", type=Path, required=True)
     parser.add_argument("--user", required=True)
-    parser.add_argument("--full", action="store_true", help="the full build, which has every package")
     parser.add_argument("--config", type=Path, default=REPO / "ci" / "key-tools.toml")
     parser.add_argument("--reason", type=Path, help="write a one-line Chinese reason here on failure")
     parser.add_argument("--zsh", help="zsh to start (default: /bin/zsh on macOS, the profile's on Linux)")
@@ -290,7 +286,7 @@ def main(argv: list[str]) -> int:
 
     if args.system == "macos":
         print("::group::应用")
-        check_apps(apps, args.home, args.full, report, SYSTEM_APPS)
+        check_apps(apps, args.home, report, SYSTEM_APPS)
         print("::endgroup::")
 
     print(f"{len(report.passed)} passed, {len(report.failed)} failed")
