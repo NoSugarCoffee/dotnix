@@ -3,6 +3,7 @@
 # configuration names (/Users/<user> or /home/<user>).
 #
 #   fresh-home.sh create <user> <home>    make the home (and, on Linux, the account)
+#   fresh-home.sh reset <user> <home>     empty the home again
 #   fresh-home.sh run <user> <home> CMD…  run CMD as that user in that home
 #
 # On Linux the account is real and lingering, so it has its own systemd user
@@ -45,6 +46,14 @@ case "$(uname -s)-$command" in
       DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
       PATH="$PATH" "$@"
     ;;
+  Linux-reset)
+    sudo find "$home" -mindepth 1 -delete
+    ;;
+  Darwin-reset)
+    # Copied app bundles are read-only.
+    chmod -R u+w "$home"
+    find "$home" -mindepth 1 -delete
+    ;;
   Darwin-create)
     sudo mkdir -p "$home"
     sudo chown "$(id -u):$(id -g)" "$home"
@@ -53,7 +62,7 @@ case "$(uname -s)-$command" in
     exec env HOME="$home" USER="$user" LOGNAME="$user" "$@"
     ;;
   *)
-    echo "usage: $0 create|run <user> <home> [command...]" >&2
+    echo "usage: $0 create|reset|run <user> <home> [command...]" >&2
     exit 2
     ;;
 esac

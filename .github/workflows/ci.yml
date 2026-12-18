@@ -176,7 +176,10 @@ jobs:
       layers_linux: ${{ steps.report.outputs.layers_linux }}
       layers_macos: ${{ steps.report.outputs.layers_macos }}
     steps:
+      # The weekly upgrade test needs history to find last week's main.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: ${{ github.event_name == 'schedule' && '0' || '1' }}
       # The same Nix as the owner's machines (scripts/bootstrap-macos.sh).
       - uses: DeterminateSystems/determinate-nix-action@v3
         with:
@@ -277,6 +280,20 @@ jobs:
             --system ${{ matrix.target }} --home "$NEW_HOME" --user "$USERNAME" \
             --reason "$REASONS/works.txt"
 
+      # Weekly only: the full build costs two downloads of every vendor
+      # package, and a PR changes too little for an upgrade to differ from a
+      # fresh install.
+      - name: Upgrade from last week's main
+        id: upgrade
+        if: github.event_name == 'schedule'
+        env:
+          USERNAME: ${{ steps.user.outputs.name }}
+          NEW_HOME: ${{ steps.user.outputs.home }}
+        run: >-
+          ci/upgrade.sh "$USERNAME" "$NEW_HOME"
+          "homeConfigurations.$USERNAME-${{ matrix.system }}.activationPackage"
+          "$(readlink -f result)" "$REASONS"
+
       - name: Show the home layout after a failure
         if: failure() && steps.activate.outcome != 'skipped'
         run: find -L "${{ steps.user.outputs.home }}" -maxdepth 4 2>/dev/null | sort
@@ -291,6 +308,7 @@ jobs:
           --outcome build=${{ steps.build.outcome }}
           --outcome activate=${{ steps.activate.outcome }}
           --outcome works=${{ steps.works.outcome }}
+          --outcome upgrade=${{ steps.upgrade.outcome }}
 
   # The plain-Chinese table on the run's summary page, one row per layer.
   summary:
@@ -307,3 +325,4 @@ jobs:
           LINT: ${{ needs.lint.outputs.layers }}
           LINUX: ${{ needs.build.outputs.layers_linux }}
           MACOS: ${{ needs.build.outputs.layers_macos }}
+          WEEKLY_RUN: ${{ github.event_name == 'schedule' }}
