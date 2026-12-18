@@ -1,0 +1,14 @@
+# Lines ci/activation_log.py accepts in CI activation output, one regex per
+# line, each with the reason above it. Keep this short: every entry is an
+# error CI no longer sees.
+
+# A CI runner has no login keychain, so copyApps keeps bundles ad-hoc signed.
+# A real Mac has one and gets them re-signed with the local identity.
+^warning: no login keychain at .*; leaving .* ad-hoc signed
+
+# CI installs Determinate Nix, whose /etc/nix/nix.conf has settings the plain
+# nix that Linux activation runs does not know; it ignores them. (macOS
+# activation runs Determinate's own nix, see apps/nix.) Named one by one, so
+# any other unknown setting still fails.
+^warning: unknown experimental feature '(cnsa|provenance)'$
+^warning: unknown setting '(build-provenance-tags|eval-cores|lazy-trees)'$

@@ -16,6 +16,12 @@ config, launchd, activation), and its config files sit beside it. `home.nix` imp
 package definitions (see "Packages nixpkgs lacks" below). Shared bits live in `lib/` (proxy
 values, `managed_settings.py`).
 
+`ci/` holds what CI runs after building: `fresh-home.sh` activates into an empty home (a real
+account on Linux), `activation_log.py` fails on any warning or error the activation prints (a
+harmless CI-only line goes in `activation-allowlist.txt` with its reason), `smoke.py` runs every
+tool in `key-tools.toml` and checks the app bundles, and `report.py` writes the plain-Chinese
+per-layer table to the run summary. A new key command or app goes in `key-tools.toml`.
+
 ## macOS app placement
 
 `home.activation.copyApps` in `home.nix` copies every `home.packages` app bundle into
