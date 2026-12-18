@@ -94,16 +94,14 @@
           config.allowUnfree = true;
         };
       mkPkgs =
-        system:
+        { system, extraOverlays }:
         import (if lib.hasSuffix "darwin" system then nixpkgs-darwin else nixpkgs) {
           inherit system;
           config.allowUnfree = true;
-          overlays = [
-            extraPackagesOverlay
-          ];
+          overlays = [ extraPackagesOverlay ] ++ extraOverlays;
         };
       mkHomeConfiguration =
-        { system, extraModules }:
+        { system, extraOverlays }:
         let
           isDarwin = lib.hasSuffix "darwin" system;
           homeDirectory = if isDarwin then "/Users/${username}" else "/home/${username}";
@@ -132,7 +130,7 @@
               null;
         in
         home-manager.lib.homeManagerConfiguration {
-          pkgs = mkPkgs system;
+          pkgs = mkPkgs { inherit system extraOverlays; };
           extraSpecialArgs = {
             inherit
               llmAgentsPackages
@@ -141,7 +139,7 @@
               homeDirectory
               ;
           };
-          modules = [ ./home.nix ] ++ extraModules;
+          modules = [ ./home.nix ];
         };
     in
     {
@@ -166,47 +164,51 @@
       homeConfigurations = {
         ${username} = mkHomeConfiguration {
           system = "x86_64-linux";
-          extraModules = [ ];
+          extraOverlays = [ ];
         };
         "${username}-x86_64-linux" = mkHomeConfiguration {
           system = "x86_64-linux";
-          extraModules = [ ];
+          extraOverlays = [ ];
         };
         "${username}-aarch64-darwin" = mkHomeConfiguration {
           system = "aarch64-darwin";
-          extraModules = [ ];
+          extraOverlays = [ ];
         };
         "${username}-x86_64-darwin" = mkHomeConfiguration {
           system = "x86_64-darwin";
-          extraModules = [ ];
+          extraOverlays = [ ];
         };
       };
 
       # What CI builds for a hand-written pull request: the configuration
-      # above minus IntelliJ IDEA. Being unfree, it is on no binary cache, so
-      # every run downloads it from JetBrains and repacks it on the runner.
+      # above with stand-ins (ci/stubs.nix) for the large unfree packages
+      # that no binary cache has. Building the real ones means downloading
+      # them from their vendor and repacking them on the runner every time.
       # Pushes to main, the weekly run and the flake-update PR (which is what
-      # moves its version) still build homeConfigurations, so a broken
+      # moves their versions) still build homeConfigurations, so a broken
       # download shows up there.
       pullRequestHomeConfigurations =
         let
-          extraModules = [ { disabledModules = [ ./apps/intellij-idea ]; } ];
+          extraOverlays = [ (import ./ci/stubs.nix) ];
         in
         {
           "${username}-x86_64-linux" = mkHomeConfiguration {
             system = "x86_64-linux";
-            inherit extraModules;
+            inherit extraOverlays;
           };
           "${username}-aarch64-darwin" = mkHomeConfiguration {
             system = "aarch64-darwin";
-            inherit extraModules;
+            inherit extraOverlays;
           };
         };
 
       devShells = forAllSystems (
         system:
         let
-          pkgs = mkPkgs system;
+          pkgs = mkPkgs {
+            inherit system;
+            extraOverlays = [ ];
+          };
         in
         {
           default = pkgs.mkShell {

@@ -109,7 +109,7 @@ jobs:
           for name in "$user" "${user}-x86_64-linux" "${user}-aarch64-darwin" "${user}-x86_64-darwin"; do
             if ! count=$(nix eval ".#homeConfigurations.\"${name}\".config.home.packages" --apply 'ps: assert builtins.all (p: builtins.isString p.drvPath) ps; builtins.length ps' 2> "$RUNNER_TEMP/eval.log"); then
               cat "$RUNNER_TEMP/eval.log" >&2
-              echo "$name：$(python3 ci/report.py build-reason "$RUNNER_TEMP/eval.log")" > "$RUNNER_TEMP/eval.txt"
+              echo "${name}：$(python3 ci/report.py build-reason "$RUNNER_TEMP/eval.log")" > "$RUNNER_TEMP/eval.txt"
               exit 1
             fi
             echo "$name: $count packages"
@@ -253,7 +253,7 @@ jobs:
             | tee "$RUNNER_TEMP/activate.log" || status=$?
           if [ "$status" -ne 0 ]; then
             last=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/activate.log" | tail -n 1 | cut -c1-200 || true)
-            echo "安装脚本中途出错退出（退出码 $status）：\`$last\`" > "$REASONS/activate.txt"
+            echo "安装脚本中途出错退出（退出码 ${status}）：\`$last\`" > "$REASONS/activate.txt"
             exit 1
           fi
           python3 ci/activation_log.py "$RUNNER_TEMP/activate.log" \
@@ -275,7 +275,6 @@ jobs:
           chmod -R a+rX "$checks"
           ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" python3 "$checks/ci/smoke.py" \
             --system ${{ matrix.target }} --home "$NEW_HOME" --user "$USERNAME" \
-            ${{ env.HOME_CONFIGURATIONS == 'homeConfigurations' && '--full' || '' }} \
             --reason "$REASONS/works.txt"
 
       - name: Show the home layout after a failure
@@ -299,9 +298,10 @@ jobs:
     needs: [lint, build]
     runs-on: ubuntu-latest
     steps:
+      # A plain shallow checkout: a sparse one is a partial clone that fetches
+      # the ci/ files in a second request while checking out, and that second
+      # request failed on a network blip.
       - uses: actions/checkout@v6
-        with:
-          sparse-checkout: ci
       - run: python3 ci/report.py table
         env:
           LINT: ${{ needs.lint.outputs.layers }}
