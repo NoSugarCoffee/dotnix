@@ -298,8 +298,9 @@ jobs:
     needs: [lint, build]
     runs-on: ubuntu-latest
     steps:
-      # A plain shallow checkout: a sparse one fetches again for the files it
-      # leaves out, and that second fetch failed once on a network blip.
+      # A plain shallow checkout: a sparse one is a partial clone that fetches
+      # the ci/ files in a second request while checking out, and that second
+      # request failed on a network blip.
       - uses: actions/checkout@v6
       - run: python3 ci/report.py table
         env:
