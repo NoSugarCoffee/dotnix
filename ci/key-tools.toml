@@ -10,7 +10,11 @@
 #
 # Apps (macOS only):
 #   folder   "user" (~/Applications/Home Manager Apps) or "system" (/Applications)
-#   full     true when only the full build has it (pull-request builds leave it out)
+#
+# Pull-request builds put stand-ins in place of the large vendor packages
+# (ci/stubs.nix). A stand-in has the same command and app names and passes the
+# same checks, so a PR still proves PATH, the shims and the app copy work; the
+# full builds on main and every week check the real programs.
 #
 # Beyond this list, ci/smoke.py also checks that every app bundle the profile
 # ships was copied out completely, so a new app is covered without an entry.
@@ -41,6 +45,13 @@ bin = "zsh"
 
 [[tools]]
 bin = "kitty"
+
+[[tools]]
+bin = "cursor"
+
+[[tools]]
+bin = "google-chrome-stable"
+systems = ["macos"]
 
 [[tools]]
 bin = "codex"
@@ -176,4 +187,3 @@ folder = "system"
 [[apps]]
 name = "IntelliJ IDEA.app"
 folder = "user"
-full = true
