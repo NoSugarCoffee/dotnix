@@ -1,0 +1,19 @@
+flake.nix
+  s_a9f5677df247bf::t_78d50a60c5b668 185-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "49eade4379b90b098ba0f763188710d3e028d613",
+  "prompts": {},
+  "sessions": {
+    "s_a9f5677df247bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7206f7e6-f72a-4276-86fd-5cf88d848702",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
