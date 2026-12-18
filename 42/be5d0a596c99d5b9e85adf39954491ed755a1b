@@ -1,0 +1,31 @@
+.github/workflows/ci.yml
+  s_a9f5677df247bf::t_fabfca0925fa2d 327
+  s_a9f5677df247bf::t_2f100a7971e173 179,181-182,283-296,311
+ci/report.py
+  s_a9f5677df247bf::t_2f100a7971e173 45,106-109
+  s_a9f5677df247bf::t_fabfca0925fa2d 176,200
+  s_a9f5677df247bf::t_5104829b0ea4d4 46-47,117,124-125,196-199,201
+ci/fresh-home.sh
+  s_a9f5677df247bf::t_2f100a7971e173 6,49-56,65
+tests/test_ci_checks.py
+  s_a9f5677df247bf::t_5104829b0ea4d4 136,144,149-151,155-168
+ci/upgrade.sh
+  s_a9f5677df247bf::t_baccda36aae239 1-11,13-23,25-68
+  s_a9f5677df247bf::t_5104829b0ea4d4 12,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "42be5d0a596c99d5b9e85adf39954491ed755a1b",
+  "prompts": {},
+  "sessions": {
+    "s_a9f5677df247bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7206f7e6-f72a-4276-86fd-5cf88d848702",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
