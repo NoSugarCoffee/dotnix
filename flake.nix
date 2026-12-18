@@ -182,10 +182,11 @@
 
       # What CI builds for a hand-written pull request: the configuration
       # above with stand-ins (ci/stubs.nix) for the large unfree packages
-      # that no binary cache has, so every run downloads them from their
-      # vendor and repacks them on the runner. Pushes to main, the weekly run
-      # and the flake-update PR (which is what moves their versions) still
-      # build homeConfigurations, so a broken download shows up there.
+      # that no binary cache has. Building the real ones means downloading
+      # them from their vendor and repacking them on the runner every time.
+      # Pushes to main, the weekly run and the flake-update PR (which is what
+      # moves their versions) still build homeConfigurations, so a broken
+      # download shows up there.
       pullRequestHomeConfigurations =
         let
           extraOverlays = [ (import ./ci/stubs.nix) ];
