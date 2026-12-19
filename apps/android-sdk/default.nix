@@ -6,13 +6,11 @@
 }:
 let
   android = (pkgs.androidenv.override { licenseAccepted = true; }).composeAndroidPackages {
-    includeEmulator = true;
-    includeSystemImages = true;
-    # Play Store image so apps can be installed from Google Play, not only by APK.
-    systemImageTypes = [ "google_apis_playstore" ];
-    # An emulator only runs its host's ABI at usable speed, and every extra ABI
-    # is another multi-GB image in the store.
-    abiVersions = [ (if pkgs.stdenv.hostPlatform.isAarch64 then "arm64-v8a" else "x86_64") ];
+    # No emulator or system image: unfree and on no binary cache, they were
+    # the largest download of every CI run and every switch after a nixpkgs
+    # bump. adb, platform-tools, build-tools, platforms and cmake stay.
+    includeEmulator = false;
+    includeSystemImages = false;
   };
   sdkLink = if pkgs.stdenv.isDarwin then "Library/Android/sdk" else "Android/Sdk";
   sdkRoot = "${homeDirectory}/${sdkLink}";

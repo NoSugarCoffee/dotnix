@@ -94,16 +94,14 @@
           config.allowUnfree = true;
         };
       mkPkgs =
-        system:
+        { system, extraOverlays }:
         import (if lib.hasSuffix "darwin" system then nixpkgs-darwin else nixpkgs) {
           inherit system;
           config.allowUnfree = true;
-          overlays = [
-            extraPackagesOverlay
-          ];
+          overlays = [ extraPackagesOverlay ] ++ extraOverlays;
         };
       mkHomeConfiguration =
-        system:
+        { system, extraOverlays }:
         let
           isDarwin = lib.hasSuffix "darwin" system;
           homeDirectory = if isDarwin then "/Users/${username}" else "/home/${username}";
@@ -132,7 +130,7 @@
               null;
         in
         home-manager.lib.homeManagerConfiguration {
-          pkgs = mkPkgs system;
+          pkgs = mkPkgs { inherit system extraOverlays; };
           extraSpecialArgs = {
             inherit
               llmAgentsPackages
@@ -164,16 +162,53 @@
       inherit username;
 
       homeConfigurations = {
-        ${username} = mkHomeConfiguration "x86_64-linux";
-        "${username}-x86_64-linux" = mkHomeConfiguration "x86_64-linux";
-        "${username}-aarch64-darwin" = mkHomeConfiguration "aarch64-darwin";
-        "${username}-x86_64-darwin" = mkHomeConfiguration "x86_64-darwin";
+        ${username} = mkHomeConfiguration {
+          system = "x86_64-linux";
+          extraOverlays = [ ];
+        };
+        "${username}-x86_64-linux" = mkHomeConfiguration {
+          system = "x86_64-linux";
+          extraOverlays = [ ];
+        };
+        "${username}-aarch64-darwin" = mkHomeConfiguration {
+          system = "aarch64-darwin";
+          extraOverlays = [ ];
+        };
+        "${username}-x86_64-darwin" = mkHomeConfiguration {
+          system = "x86_64-darwin";
+          extraOverlays = [ ];
+        };
       };
+
+      # What CI builds for a hand-written pull request: the configuration
+      # above with stand-ins (ci/stubs.nix) for the large unfree packages
+      # that no binary cache has. Building the real ones means downloading
+      # them from their vendor and repacking them on the runner every time.
+      # Pushes to main, the weekly run and the flake-update PR (which is what
+      # moves their versions) still build homeConfigurations, so a broken
+      # download shows up there.
+      pullRequestHomeConfigurations =
+        let
+          extraOverlays = [ (import ./ci/stubs.nix) ];
+        in
+        {
+          "${username}-x86_64-linux" = mkHomeConfiguration {
+            system = "x86_64-linux";
+            inherit extraOverlays;
+          };
+          "${username}-aarch64-darwin" = mkHomeConfiguration {
+            system = "aarch64-darwin";
+            inherit extraOverlays;
+          };
+        };
 
       devShells = forAllSystems (
         system:
         let
-          pkgs = mkPkgs system;
+          pkgs = mkPkgs {
+            inherit system;
+            extraOverlays = [ ];
+          };
         in
         {
           default = pkgs.mkShell {
