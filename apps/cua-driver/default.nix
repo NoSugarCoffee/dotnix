@@ -80,9 +80,9 @@ in
           }
 
           if [[ ! -w "$destParent" ]]; then
-            warnEcho "cua-driver: $destParent is not writable, so CuaDriver.app was not copied. mcp relaunches /Applications/CuaDriver.app; grant write access there and switch again."
+            warnEcho "warning: cua-driver: $destParent is not writable, so CuaDriver.app was not copied. mcp relaunches /Applications/CuaDriver.app; grant write access there and switch again."
           elif [[ -e "$dest" ]] && ! hasCopySentinel "$dest"; then
-            warnEcho "cua-driver: $dest already exists and was not placed by home-manager; leaving it in place"
+            warnEcho "warning: cua-driver: $dest already exists and was not placed by home-manager; leaving it in place"
           elif [[ -d "$dest" && "$(readlink "$marker" 2>/dev/null || true)" == "$sourceApp" ]]; then
             :
           elif [[ -v DRY_RUN ]]; then
@@ -94,16 +94,16 @@ in
             # fail on the staged copy (macOS CI aborted the whole switch).
             # Owner can chmod a 555 tree; the signature hashes contents, not mode.
             if ! $DRY_RUN_CMD /usr/bin/ditto "$sourceApp" "$staging"; then
-              warnEcho "cua-driver: copying CuaDriver.app to $destParent failed"
+              warnEcho "warning: cua-driver: copying CuaDriver.app to $destParent failed"
             elif ! $DRY_RUN_CMD /bin/chmod -R u+w "$staging"; then
-              warnEcho "cua-driver: could not make the staged CuaDriver.app writable"
-              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "cua-driver: could not remove $staging"
+              warnEcho "warning: cua-driver: could not make the staged CuaDriver.app writable"
+              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "warning: cua-driver: could not remove $staging"
             elif ! $DRY_RUN_CMD /usr/bin/codesign --verify --deep --strict "$staging"; then
-              warnEcho "cua-driver: copied CuaDriver.app failed signature verification; the previous app was left in place"
-              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "cua-driver: could not remove $staging"
+              warnEcho "warning: cua-driver: copied CuaDriver.app failed signature verification; the previous app was left in place"
+              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "warning: cua-driver: could not remove $staging"
             elif ! writeCopySentinel "$staging" "$sourceApp"; then
-              warnEcho "cua-driver: failed to stamp CuaDriver.app; leaving the previous app in place"
-              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "cua-driver: could not remove $staging"
+              warnEcho "warning: cua-driver: failed to stamp CuaDriver.app; leaving the previous app in place"
+              $DRY_RUN_CMD rm -rf "$staging" || warnEcho "warning: cua-driver: could not remove $staging"
             else
               # Only reached when $dest is missing or already stamped.
               # The running daemon holds the old binary.

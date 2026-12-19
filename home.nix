@@ -361,7 +361,7 @@ in
     lib.hm.dag.entryAfter [ "copyApps" "cuaDriverApp" ] ''
       run ${lib.getExe refreshMacOSApps} \
         ${lib.escapeShellArg "${homeDirectory}/${config.targets.darwin.copyApps.directory}"} \
-        || warnEcho "Could not fully refresh LaunchServices; rerun scripts/refresh-macos-apps.sh."
+        || warnEcho "warning: Could not fully refresh LaunchServices; rerun scripts/refresh-macos-apps.sh."
     ''
   );
   # home-manager's setupLaunchAgents stops a changed agent with
@@ -395,7 +395,7 @@ in
           local output
           if ! output=$(run /bin/launchctl bootout "gui/$UID/$agentName" 2>&1) \
               && [[ $output != *"No such process"* ]]; then
-            warnEcho "launchAgentsWithoutWait: could not stop '$agentName': $output"
+            warnEcho "warning: launchAgentsWithoutWait: could not stop '$agentName': $output"
             return
           fi
           # bootout without --wait can return before the job is gone.
@@ -405,7 +405,7 @@ in
               sleep 0.1
             done
             if /bin/launchctl print "gui/$UID/$agentName" >/dev/null 2>&1; then
-              warnEcho "launchAgentsWithoutWait: '$agentName' still loaded after 5s; leaving $dstDir/$1 in place"
+              warnEcho "warning: launchAgentsWithoutWait: '$agentName' still loaded after 5s; leaving $dstDir/$1 in place"
               return
             fi
           fi

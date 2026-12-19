@@ -42,6 +42,11 @@ let
     "npm:pi-opencode-go-provider"
     "https://github.com/monotykamary/pi-opencode-go-provider"
   ];
+  # `pi install` runs npm, and activation starts from a PATH without one: on a
+  # fresh machine every install failed with `Executable not found in $PATH:
+  # "npm"`. asdfLanguages installs this Node before piPackages runs.
+  inherit (import ../../lib/asdf-node.nix) nodeVersion;
+  nodeBin = "${homeDirectory}/.asdf/installs/nodejs/${nodeVersion}/bin";
 in
 {
   home = {
@@ -52,9 +57,12 @@ in
     # absent, and removes any sources listed in piRemovedExtensions, so it is a
     # cheap no-op on every-day switches.
     activation.piPackages = lib.mkIf (piPackage != null) (
-      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      lib.hm.dag.entryAfter [ "linkGeneration" "asdfLanguages" ] ''
         (
           set +e
+          # npm's own scripts start with `#!/usr/bin/env node`, so node comes
+          # from the same directory.
+          export PATH="${nodeBin}:$PATH"
           pi="${piPackage}/bin/pi"
           grep="${pkgs.gnugrep}/bin/grep"
           installed=$($pi list 2>/dev/null)

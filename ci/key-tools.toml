@@ -1,0 +1,189 @@
+# What CI runs after activating the configuration in a fresh home: every tool
+# here must start from the activated profile and from an interactive zsh, and
+# every app must be a complete bundle. Read by ci/smoke.py.
+#
+# Tools:
+#   bin      command name as a user types it
+#   args     arguments that make it print something and exit (default --version)
+#   systems  "macos", "linux" (default both)
+#   via      "profile" (~/.nix-profile/bin, default) or "asdf" (~/.asdf/shims)
+#
+# Apps (macOS only):
+#   folder   "user" (~/Applications/Home Manager Apps) or "system" (/Applications)
+#
+# Pull-request builds put stand-ins in place of the large vendor packages
+# (ci/stubs.nix). A stand-in has the same command and app names and passes the
+# same checks, so a PR still proves PATH, the shims and the app copy work; the
+# full builds on main and every week check the real programs.
+#
+# Beyond this list, ci/smoke.py also checks that every app bundle the profile
+# ships was copied out completely, so a new app is covered without an entry.
+
+[[tools]]
+bin = "git"
+
+[[tools]]
+bin = "gh"
+
+[[tools]]
+bin = "glab"
+
+[[tools]]
+bin = "just"
+
+[[tools]]
+bin = "rg"
+
+[[tools]]
+bin = "zellij"
+
+[[tools]]
+bin = "zoxide"
+
+[[tools]]
+bin = "zsh"
+
+[[tools]]
+bin = "kitty"
+
+[[tools]]
+bin = "cursor"
+
+[[tools]]
+bin = "google-chrome-stable"
+systems = ["macos"]
+
+[[tools]]
+bin = "codex"
+
+[[tools]]
+bin = "claude"
+
+[[tools]]
+bin = "pi"
+
+[[tools]]
+bin = "cursor-agent"
+
+[[tools]]
+bin = "apm"
+
+[[tools]]
+bin = "ccstatusline"
+
+[[tools]]
+bin = "bw"
+
+[[tools]]
+bin = "docker"
+
+[[tools]]
+bin = "docker-compose"
+args = ["version"]
+
+[[tools]]
+bin = "cargo"
+
+[[tools]]
+bin = "rustc"
+
+[[tools]]
+bin = "ruby"
+
+[[tools]]
+bin = "python3"
+
+[[tools]]
+bin = "pnpm"
+
+[[tools]]
+bin = "asdf"
+args = ["version"]
+
+# Linux only: on macOS `tailscale` is the app's own binary, and on a fresh CI
+# Mac it never returns (it waits on the app's first-run setup).
+[[tools]]
+bin = "tailscale"
+args = ["version"]
+systems = ["linux"]
+
+[[tools]]
+bin = "adb"
+args = ["version"]
+
+[[tools]]
+bin = "home-manager"
+
+[[tools]]
+bin = "colima"
+args = ["version"]
+systems = ["macos"]
+
+[[tools]]
+bin = "pod"
+systems = ["macos"]
+
+[[tools]]
+bin = "node"
+via = "asdf"
+
+[[tools]]
+bin = "npm"
+via = "asdf"
+
+[[tools]]
+bin = "go"
+args = ["version"]
+via = "asdf"
+
+[[tools]]
+bin = "java"
+via = "asdf"
+
+[[tools]]
+bin = "mvn"
+via = "asdf"
+
+[[tools]]
+bin = "lark-cli"
+via = "asdf"
+
+[[apps]]
+name = "Google Chrome.app"
+folder = "user"
+
+[[apps]]
+name = "Cursor.app"
+folder = "user"
+
+[[apps]]
+name = "kitty.app"
+folder = "user"
+
+[[apps]]
+name = "Claude.app"
+folder = "user"
+
+[[apps]]
+name = "Orca.app"
+folder = "user"
+
+[[apps]]
+name = "Albert.app"
+folder = "user"
+
+[[apps]]
+name = "Tailscale.app"
+folder = "system"
+
+[[apps]]
+name = "OBS.app"
+folder = "system"
+
+[[apps]]
+name = "CuaDriver.app"
+folder = "system"
+
+[[apps]]
+name = "IntelliJ IDEA.app"
+folder = "user"
