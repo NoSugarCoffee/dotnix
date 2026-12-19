@@ -1,2 +1,3 @@
-`89b4315f9661ccd3000f0e068643a69c4245dc5fcbd419cff8c3dcac76497ad9`
-Composes the nixpkgs Android SDK with accepted licenses and exports its SDK root through `ANDROID_HOME` and `ANDROID_SDK_ROOT`.
+`215ddaa6670718f3216d6be10a9fc9b6e22878962d1ea0dfe752f0af2b326971`
+
+Provides Android SDK command-line tooling with accepted licenses and SDK environment variables. The module no longer installs the Android emulator or system image.

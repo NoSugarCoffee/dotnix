@@ -1,2 +1,3 @@
-`555a20d6184abf0033c66ae00690c4cc19aff539898bb985ac76606525ac1514`
-Best-effort activation installs pinned Go 1.27.1, Node 26.7.0, Java Temurin JRE 26 and JDK 21, Maven 3.9.16, and Lark CLI; exposes asdf shims and Java HOME hook.
+`0cbb309a4a14d23e72faf601d48ab00383e7a13998e2eaca5885d6cff0742e1c`
+
+Best-effort activation installs pinned Go, Node, Java, Maven, and Lark CLI runtimes through asdf and exposes their shims. Node is shared by activation-time npm consumers.

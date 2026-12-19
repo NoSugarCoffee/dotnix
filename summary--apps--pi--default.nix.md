@@ -1,3 +1,3 @@
-`sha256: a45d54d6f7d2aec3f3e0321d998ebf0d8d5ec30b7c6d9014d3fb2a3509664ab13`
+`cdda558fb099e1c517005942ba20153447b1c9de33cf47ac9a0c4893307ada0f`
 
-Installs Pi when supplied by llm-agents. Activation idempotently installs computer-use, browser-native, A2A, Kiro, OpenCode Console, and auto-name extensions; patches auto-name to ignore plugin panes; prunes superseded sources only after all desired extensions exist; then merges managed JSON settings.
+Installs Pi when supplied by llm-agents, using the pinned asdf Node for npm-based extensions. It installs desired extensions, patches auto-name to skip plugin panes, prunes superseded sources only after success, then merges managed JSON settings.
