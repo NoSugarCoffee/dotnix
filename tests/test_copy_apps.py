@@ -17,6 +17,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 HOME_NIX = REPO / "home.nix"
@@ -217,6 +218,29 @@ class CopyAppsTest(unittest.TestCase):
             capture_output=True,
             check=False,
         )
+
+    @patch.dict(os.environ, DOTNIX_PARALLEL_ACTIVATION="1")
+    def test_parallel_copy_waits_for_all_user_and_system_bundles(self) -> None:
+        for i in range(7):
+            self.make_app(self.source / f"App {i}.app", ext=bool(i % 2))
+        result = self.run_copyapps()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for i in range(7):
+            name = f"App {i}.app"
+            app = (self.apps if i % 2 else self.hm) / name
+            self.assertEqual((app / "Contents/MacOS/app").read_text(), "store-bytes\n")
+            self.assertEqual(self.has_sentinel(app), bool(i % 2))
+            marker = (self.sys_markers if i % 2 else self.markers) / name
+            self.assertEqual(marker.read_text(), str((self.source / name).resolve()))
+
+    @patch.dict(os.environ, DOTNIX_PARALLEL_ACTIVATION="1")
+    def test_parallel_copy_failure_blocks_cleanup(self) -> None:
+        self.make_app(self.source / "Broken.app", ext=False)
+        stale = self.make_app(self.hm / "Stale.app", ext=False)
+        result = self.run_copyapps(self.write_script("false"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(stale.exists())
+        self.assertFalse((self.markers / "Broken.app").exists())
 
     def test_app_without_extension_stays_in_target_folder(self) -> None:
         self.make_app(self.source / "Plain.app", ext=False, bundle_id="com.example.plain")

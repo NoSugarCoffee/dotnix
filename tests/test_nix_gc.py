@@ -163,7 +163,8 @@ class NixGcScriptTest(unittest.TestCase):
 
     def run_gc(self, **extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["bash", str(self.script)],
+            # Resolve just test's Bash before the stub PATH hides it on macOS.
+            [shutil.which("bash") or "bash", str(self.script)],
             cwd=self.box,
             env=self.env(**extra),
             text=True,

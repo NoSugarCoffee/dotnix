@@ -229,9 +229,11 @@ class SmokeTest(QuietTest):
                 exe.write_text(f"#!/bin/sh\n{body}\n")
                 exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
             report_ = smoke.Report()
-            for name in ("good", "bad", "absent"):
-                tool = smoke.Tool(bin=name, args=("--version",), systems=frozenset({"linux"}), via="profile")
-                smoke.check_profile(tool, home, "u", report_)
+            tools = [
+                smoke.Tool(bin=name, args=("--version",), systems=frozenset({"linux"}), via="profile")
+                for name in ("good", "bad", "absent")
+            ]
+            smoke.check_profiles(tools, home, "u", report_)
             reasons = [r for _, r in report_.failed]
             self.assertEqual(len(report_.passed), 1)
             self.assertIn("退出码 3", reasons[0])
