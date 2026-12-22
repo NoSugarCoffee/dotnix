@@ -42,6 +42,7 @@ case "$(uname -s)-$command" in
     uid=$(id -u "$user")
     exec sudo -u "$user" -H env \
       HOME="$home" USER="$user" LOGNAME="$user" \
+      GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" \
       XDG_RUNTIME_DIR="/run/user/$uid" \
       DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
       PATH="$PATH" "$@"

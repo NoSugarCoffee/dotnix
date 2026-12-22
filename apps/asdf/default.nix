@@ -93,6 +93,17 @@ in
 
         install_pinned golang 1.27.1
         install_pinned nodejs ${nodeVersion}
+        # asdf clones the Java plugin's entire release history (>400 MiB).
+        javaPlugin="$ASDF_DATA_DIR/plugins/java"
+        if [[ "''${GITHUB_ACTIONS:-}" == true && ! -v DRY_RUN && ! -e "$javaPlugin" ]]; then
+          if stage=$(mktemp -d "$ASDF_DATA_DIR/java.XXXXXX"); then
+            if git clone --quiet --depth 1 https://github.com/halcyon/asdf-java.git "$stage" 2>/dev/null; then
+              mv "$stage" "$javaPlugin"
+            else
+              rm -rf "$stage"
+            fi
+          fi
+        fi
         # Java default is a JRE (no javac); if you need compilation on the
         # default, bump this to the matching temurin-<major>.<...> JDK string.
         install_pinned java temurin-jre-26.0.2+10
