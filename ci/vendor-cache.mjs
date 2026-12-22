@@ -52,7 +52,6 @@ const context = Buffer.from(JSON.stringify(paths));
 const temp = mkdtempSync(process.env.RUNNER_TEMP + "/vendor-cache-");
 const store = "file://" + temp;
 const sealed = temp + ".partial";
-let restored = false;
 try {
   if (mode === "save") {
     if (linux) {
@@ -81,12 +80,9 @@ try {
     cipher.setAuthTag(trailer.subarray(12)).setAAD(context);
     const tar = temp + "/cache.tar";
     await pipeline(createReadStream(archive, { end: end - 1 }), cipher, createWriteStream(tar));
-    execFileSync("tar", ["-C", temp, "-xf", tar]);
-    rmSync(tar);
-    appendFileSync(process.env.GITHUB_OUTPUT, `store=${store}?priority=1&trusted=1\n`);
-    restored = true;
+    execFileSync("tar", ["-C", process.env.RUNNER_TEMP + "/vendor-cache", "-xf", tar]);
   }
 } finally {
-  if (!restored) rmSync(temp, { recursive: true, force: true });
+  rmSync(temp, { recursive: true, force: true });
   rmSync(sealed, { force: true });
 }
