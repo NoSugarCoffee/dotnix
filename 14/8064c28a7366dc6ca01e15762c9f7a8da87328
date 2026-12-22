@@ -1,0 +1,25 @@
+README.md
+  s_f4572a8a637657::t_fc76aaba0eb066 95-100
+apps/nix/default.nix
+  s_f4572a8a637657::t_7720ae1539eaeb 9-11,77-107,114
+apps/nix/prune-generations.sh
+  s_f4572a8a637657::t_aaba3f3f8febfe 1-34
+tests/test_nix_gc.py
+  s_f4572a8a637657::t_ccac1bdee05bf4 89-91,93-130,198-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "148064c28a7366dc6ca01e15762c9f7a8da87328",
+  "prompts": {},
+  "sessions": {
+    "s_f4572a8a637657": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29deb-bc55-7d31-86a4-f06c79d0126d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
