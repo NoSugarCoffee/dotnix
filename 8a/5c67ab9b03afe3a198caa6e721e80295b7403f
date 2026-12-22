@@ -1,0 +1,41 @@
+ci/fresh-home.sh
+  s_a4761f88951c2b::t_5df43218624c95 63-68
+  s_a4761f88951c2b::t_4db636e1d96dab 45
+tests/test_nix_gc.py
+  s_a4761f88951c2b::t_7cf1777099715a 166-167
+apps/asdf/default.nix
+  s_a4761f88951c2b::t_0de4fbe0aba390 28-29,96-106,150-164
+tests/test_ci_checks.py
+  s_a4761f88951c2b::t_cff9aae3a0bd6e 232-236
+home.nix
+  s_a4761f88951c2b::t_88d9d5a09afd9d 191-192,316-342
+ci/smoke.py
+  s_a4761f88951c2b::t_8dc871a524a7b2 25,106,109,122,124,127-142,288
+.github/workflows/ci.yml
+  s_a4761f88951c2b::t_48149cd9d58070 230-258,287-297
+  s_a4761f88951c2b::t_69ac2e1f09f6a8 167
+  s_a4761f88951c2b::t_3be131693b3335 200-201,204-207,209-212,214-220
+  s_a4761f88951c2b::t_23219de3266f44 192
+  s_a4761f88951c2b::t_0c733545ebbe3a 202,213
+  s_a4761f88951c2b::t_bbae06776946ba 197-199,203,298,310
+tests/test_copy_apps.py
+  s_a4761f88951c2b::t_87ed425b9d1426 20,222-244
+scripts/new-local-builds.sh
+  s_a4761f88951c2b::t_5a5709dfc0c6fa 47-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "8a5c67ab9b03afe3a198caa6e721e80295b7403f",
+  "prompts": {},
+  "sessions": {
+    "s_a4761f88951c2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc6-0a7c-7db3-b389-8ae9a3ada85e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
