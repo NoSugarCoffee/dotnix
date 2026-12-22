@@ -274,15 +274,52 @@ jobs:
             exit 1
           fi
 
+      - name: Identify macOS vendor outputs
+        id: mac
+        if: >-
+          matrix.target == 'macos' && env.HOME_CONFIGURATIONS == 'homeConfigurations' &&
+          github.event_name != 'schedule' && !github.event.repository.fork &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        env:
+          DOTNIX_BUILD_CACHE_KEY: ${{ secrets.DOTNIX_BUILD_CACHE_KEY }}
+        run: node ci/mac-cache.mjs key ".#homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.config.home.packages"
+      - uses: actions/cache@v5
+        id: mac-cache
+        if: steps.mac.outputs.key != ''
+        with:
+          key: ${{ steps.mac.outputs.key }}
+          path: ${{ runner.temp }}/mac-packages.enc
+      - name: Restore macOS vendor outputs
+        id: mac-restore
+        if: steps.mac-cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        env: &mac-cache-env
+          DOTNIX_BUILD_CACHE_KEY: ${{ secrets.DOTNIX_BUILD_CACHE_KEY }}
+          MAC_PATHS: ${{ steps.mac.outputs.paths }}
+        run: node ci/mac-cache.mjs restore
+
       - name: Build the configuration
         id: build
+        env:
+          MAC_CACHE: ${{ steps.mac-restore.outputs.store }}
         run: |
           set -euo pipefail
           attr=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage"
-          if ! nix build "$attr" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+          args=("$attr")
+          if [[ -n "$MAC_CACHE" ]]; then
+            args+=(--extra-substituters "$MAC_CACHE")
+          fi
+          if ! nix build "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
             python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
             exit 1
           fi
+
+      - name: Cache macOS vendor outputs
+        if: steps.mac.outputs.key != '' && steps.mac-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env: *mac-cache-env
+        run: node ci/mac-cache.mjs save
 
       - name: Cache Linux build dependencies
         if: steps.deps.outputs.key != '' && steps.deps-cache.outputs.cache-hit != 'true'
