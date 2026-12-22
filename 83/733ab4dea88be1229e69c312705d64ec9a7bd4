@@ -1,0 +1,25 @@
+apps/vicinae/snippet_commands.py
+  s_7d5b47f7333390::t_4b91fd53a70a9c 15-16
+tests/test_vicinae_snippet_commands.py
+  s_7d5b47f7333390::t_4b91fd53a70a9c 41,47,51
+apps/vicinae/default.nix
+  s_7d5b47f7333390::t_4b91fd53a70a9c 19-25
+README.md
+  s_7d5b47f7333390::t_4b91fd53a70a9c 151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "83733ab4dea88be1229e69c312705d64ec9a7bd4",
+  "prompts": {},
+  "sessions": {
+    "s_7d5b47f7333390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f9db1f3-b7be-4f13-bf8e-2781bebe07ec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
