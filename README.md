@@ -92,6 +92,12 @@ just switch
 | `just show` | Show flake outputs |
 | `just test` | Run the Python tests with CI's bash, rsync and GNU coreutils |
 
+Each successful switch keeps the current Home Manager generation and the previous
+working generation. The user profile also keeps its pre-switch version so an
+intermediate package removal cannot take the rollback slot. Run `just generations`
+to see the available Home Manager generations. The weekly Nix job reclaims
+unreferenced store paths. Run `nix store gc` to reclaim space sooner.
+
 ## 🔄 Automated flake updates
 
 `update-flake-lock` ([.github/workflows/flake-update.yml](.github/workflows/flake-update.yml))

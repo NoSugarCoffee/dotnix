@@ -6,6 +6,9 @@
 }:
 let
   generationsToKeep = 2;
+  pruneGenerations = pkgs.writeShellScript "prune-generations" (
+    builtins.readFile ./prune-generations.sh
+  );
   nixGc = pkgs.writeShellScript "nix-gc" ''
     set -eu
     generationsToKeep=''${GENERATIONS_TO_KEEP:-${toString generationsToKeep}}
@@ -71,24 +74,44 @@ let
   '';
 in
 {
-  # home-manager runs activation with nix.package (nixpkgs' nix) on PATH, which
-  # warns on every Determinate-only setting in /etc/nix/nix.conf (eval-cores,
-  # lazy-trees). extraActivationPath precedes it, so the system nix wins.
-  # Pinning Determinate's nix as a flake input instead would build it from
-  # source: its binaries are only on the auth-gated FlakeHub cache.
-  home.extraActivationPath = lib.optional pkgs.stdenv.hostPlatform.isDarwin determinateNix;
+  home = {
+    # home-manager runs activation with nix.package (nixpkgs' nix) on PATH, which
+    # warns on every Determinate-only setting in /etc/nix/nix.conf (eval-cores,
+    # lazy-trees). extraActivationPath precedes it, so the system nix wins.
+    # Pinning Determinate's nix as a flake input instead would build it from
+    # source: its binaries are only on the auth-gated FlakeHub cache.
+    extraActivationPath = lib.optional pkgs.stdenv.hostPlatform.isDarwin determinateNix;
+
+    # installPackages can remove home-manager-path and then install it again.
+    # Remember the complete profile before either operation.
+    activation.rememberNixProfile = lib.hm.dag.entryBetween [ "installPackages" ] [ "writeBoundary" ] ''
+      dotnixOldProfile=$(readlink -e "${config.home.profileDirectory}" || true)
+    '';
+
+    # Run last so a failed activation leaves the existing rollback targets alone.
+    activation.pruneNixGenerations = lib.hm.dag.entryAfter (lib.remove "pruneNixGenerations" (builtins.attrNames config.home.activation)) ''
+      # home-manager test activates without switching the generation pointer.
+      if [[ "$genProfilePath" -ef "$newGenPath" ]]; then
+        run ${pruneGenerations} "$genProfilePath" "''${oldGenPath:-}" ${toString generationsToKeep}
+        profileLink="${config.home.profileDirectory}"
+        if [[ -L $profileLink ]]; then
+          userProfile=$(readlink "$profileLink")
+          [[ $userProfile == /* ]] || userProfile="$(dirname "$profileLink")/$userProfile"
+          if [[ -L $userProfile ]]; then
+            run ${pruneGenerations} "$userProfile" "$dotnixOldProfile" ${toString generationsToKeep}
+          fi
+        fi
+      fi
+    '';
+  };
+
   # nix.gc.options only reaches nix-collect-garbage, whose --delete-older-than
   # is time-bounded; keeping the newest N generations needs nix-env's +N, so
   # both platforms' job is replaced with a script.
   launchd.agents.nix-gc.config.ProgramArguments = lib.mkForce [ "${nixGc}" ];
   systemd.user.services.nix-gc.Service.ExecStart = lib.mkForce "${nixGc}";
   nix = {
-    # Bounds generation history so the store can't fill the disk again (a
-    # full root disk once broke everything on the Linux box): a weekly timer
-    # (systemd on Linux, launchd on macOS) keeps the newest two generations
-    # of each profile and garbage-collects what the rest referenced.
-    # Between runs, every generation since the last GC is still a rollback
-    # target; the two-generation cap only applies after the job runs.
+    # Sweep other profiles and reclaim unreferenced store paths weekly.
     gc = {
       automatic = true;
       dates = "weekly";
