@@ -1,3 +1,3 @@
-`sha256: a336c48751a7d57831a5cf604727b464a4d5762cc12f38b9d7407b05f7f3ab3a`
+`sha256: 38a7bace2bef3fcd3e93d7dea0c688a4d61390b5a3ba31db8af18d7f73e54aa9`
 
 Imports app modules, configures packages/settings/shell/proxy and platform services, copies macOS apps with ownership routing, and runs activation for agent settings, Pi extensions, Nix GC, asdf, and launch services.
