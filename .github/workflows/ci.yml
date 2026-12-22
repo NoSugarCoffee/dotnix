@@ -48,23 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: DeterminateSystems/determinate-nix-action@v3
-      # Seed the portable input cache on main and manual runs. Without binary substitutes
-      # Determinate Nix keeps the locked trees as Git packs instead of
-      # materializing hundreds of thousands of files in /nix/store. Only
-      # cache the packs and fetch index, never evaluations or build outputs.
-      - uses: actions/cache@v5
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        id: inputs
-        with:
-          key: &inputs-key nix-inputs-v1-${{ hashFiles('flake.lock') }}
-          path: &inputs-path |
-            ~/.cache/nix/tarball-cache-v2
-            ~/.cache/nix/fetcher-cache-v4.sqlite
-      - name: Pack locked inputs for subsequent builds
-        if: steps.inputs.outcome == 'success' && steps.inputs.outputs.cache-hit != 'true'
-        run: |
-          nix --store "$RUNNER_TEMP/inputs" flake prefetch-inputs --option substituters "" . ||
-            echo "::warning::Input cache incomplete, builds can fetch missing inputs"
       # Discovery rather than named modules: naming them meant every test file
       # added since the first one (session restore, release pins) silently
       # never ran here.
@@ -214,15 +197,27 @@ jobs:
             # Keep vendor downloads running while other jobs repack apps.
             max-jobs = 8
             cores = 2
-      # On a lock bump the previous main still covers unchanged revisions.
-      # Always prefetch so a miss or a new input uses the normal substitutes.
+      # Fetch trees as GitHub archives, even when binary caches offer
+      # unpacked nixpkgs. This keeps the input cache portable between the
+      # two runners. Use exact keys so daily updates never accumulate trees.
       - uses: actions/cache/restore@v5
+        id: inputs
         with:
-          key: *inputs-key
-          path: *inputs-path
-          restore-keys: nix-inputs-v1-
+          key: nix-inputs-v2-${{ hashFiles('flake.lock') }}
+          path: ~/.cache/nix
       - name: Prefetch flake inputs
-        run: nix flake prefetch-inputs .
+        run: |
+          nix --version
+          nix --store "$RUNNER_TEMP/inputs" flake prefetch-inputs --option substituters "" . ||
+            nix flake prefetch-inputs .
+          du -sh "$HOME"/.cache/nix/* || true
+      # Capture only the fresh runner's input cache before evaluation,
+      # activation or any user programs can write to it.
+      - uses: actions/cache/save@v5
+        if: matrix.target == 'linux' && steps.inputs.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.inputs.outputs.cache-primary-key }}
+          path: ~/.cache/nix
       - id: user
         run: |
           user=$(nix eval --raw .#username)
