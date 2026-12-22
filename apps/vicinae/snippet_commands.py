@@ -12,7 +12,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-PREFIX = "snippet-"
+# Files with this prefix are deleted once their snippet is gone, so it must not match a hand-written script.
+PREFIX = "generated-snippet-"
 
 TEMPLATE = """\
 // @vicinae.schemaVersion 1

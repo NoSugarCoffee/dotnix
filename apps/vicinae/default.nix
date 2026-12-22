@@ -16,11 +16,13 @@ lib.mkIf (vicinae != null) {
   # Home Manager's own programs.vicinae asserts Linux.
   # Vicinae saves settings changed in its own UI to this file, so it stays
   # writable and only the keys in managed.json are reset on each switch.
-  home.activation.vicinaeManagedSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD ${pkgs.python3}/bin/python3 ${../../lib/managed_settings.py} \
-      --format json --managed ${./managed.json} \
-      --mode 644 "$HOME/.config/vicinae/settings.json"
-  '';
+  home.activation.vicinaeManagedSettings =
+    lib.hm.dag.entryBetween [ "setupLaunchAgents" ] [ "writeBoundary" ]
+      ''
+        $DRY_RUN_CMD ${pkgs.python3}/bin/python3 ${../../lib/managed_settings.py} \
+          --format json --managed ${./managed.json} \
+          --mode 644 "$HOME/.config/vicinae/settings.json"
+      '';
 
   launchd.agents = {
     vicinae = {
