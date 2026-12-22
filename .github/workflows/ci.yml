@@ -185,8 +185,8 @@ jobs:
         with:
           extra-conf: |
             # llm-agents' packages (orca, paperclip, ...) are built and cached
-            # only on cache.numtide.com, nur-packages' (albert, obs, ...) only
-            # on nosugarcoffee.cachix.org. Without them CI recompiles albert
+            # only on cache.numtide.com, nur-packages' (obs, vicinae, ...) only
+            # on nosugarcoffee.cachix.org. Without them CI rebuilds them
             # and refetches vendor release assets, which upstream sometimes
             # deletes (orca v1.4.226).
             extra-substituters = https://cache.numtide.com?priority=45 https://nosugarcoffee.cachix.org

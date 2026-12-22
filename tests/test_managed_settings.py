@@ -50,6 +50,14 @@ class ManagedSettingsTest(unittest.TestCase):
             self.assertEqual(config[key], value)
         self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
 
+    def test_json_with_comment_lines_is_merged(self) -> None:
+        target = self.dir / "settings.json"
+        target.write_text('// written by the app\n{\n  // note\n  "url": "https://example.com"\n}\n')
+
+        managed_settings.sync("json", '{"alias": "b"}', "{}", target, 0o644)
+
+        self.assertEqual(json.loads(target.read_text()), {"url": "https://example.com", "alias": "b"})
+
     def test_toml_resets_managed_keys_and_keeps_trust_decisions(self) -> None:
         target = self.dir / "config.toml"
         target.write_text(

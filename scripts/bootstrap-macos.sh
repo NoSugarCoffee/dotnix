@@ -144,10 +144,10 @@ else
   echo "==> Binary cache mirrors already configured."
 fi
 
-# Same reasoning for NoSugarCoffee/nur-packages' cache (albert, OBS, Clash
+# Same reasoning for NoSugarCoffee/nur-packages' cache (OBS, Vicinae, Clash
 # Verge, ...): the user-level substituter list that adds it only exists after
 # the first switch, so without this the Clash pre-install below and the first
-# switch would build those packages locally -- albert from source.
+# switch would build those packages locally.
 nur_cache="https://nosugarcoffee.cachix.org"
 nur_key="nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE="
 if ! sudo grep -qsF "$nur_cache" "$custom_conf" 2>/dev/null; then
