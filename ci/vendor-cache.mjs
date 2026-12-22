@@ -3,7 +3,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { appendFileSync, createReadStream, createWriteStream, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { appendFileSync, createReadStream, createWriteStream, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 
@@ -12,28 +12,54 @@ delete process.env.DOTNIX_BUILD_CACHE_KEY;
 if (!/^[0-9a-f]{64}$/i.test(secret)) process.exit(0);
 const key = Buffer.from(secret, "hex");
 const [mode, attr] = process.argv.slice(2);
+const linux = process.env.RUNNER_OS === "Linux";
 const archive = process.env.RUNNER_TEMP + "/mac-packages.enc";
 
 if (mode === "key") {
+  const names = linux ? ["idea"] : ["android-sdk-cmdline-tools", "idea", "cursor", "google-chrome"];
   const packages = execFileSync("nix", ["eval", "--json", attr, "--apply", `ps:
     map (p: p.outPath) (builtins.filter
-      (p: builtins.elem (p.pname or p.name) [ "android-sdk-cmdline-tools" "idea" "cursor" "google-chrome" ]) ps)`]);
+      (p: builtins.elem (p.pname or p.name) [ ${names.map(name => JSON.stringify(name)).join(" ")} ]) ps)`]);
   const paths = JSON.parse(packages).sort();
-  if (paths.length !== 4) process.exit(0);
+  if (paths.length !== names.length) process.exit(0);
   const digest = createHmac("sha256", key).update(JSON.stringify(paths)).digest("hex");
-  appendFileSync(process.env.GITHUB_OUTPUT, `key=mac-v1-${digest}\npaths=${JSON.stringify(paths)}\n`);
+  appendFileSync(process.env.GITHUB_OUTPUT, `key=${linux ? "linux-idea" : "mac"}-v1-${digest}\npaths=${JSON.stringify(paths)}\n`);
   process.exit(0);
 }
 
-const paths = JSON.parse(process.env.MAC_PATHS);
+// IDEA on Linux references a large runtime closure already on upstream
+// caches. Keep only the IDE's NAR and let Nix resolve its references.
+function saveIdea(path, dir) {
+  const id = path.split("/").pop().split("-")[0];
+  const query = flag => execFileSync("nix-store", ["--query", flag, path], { encoding: "utf8" }).trim();
+  const refs = query("--references").replaceAll("/nix/store/", "").split("\n");
+  const file = id + ".nar.zst";
+  execFileSync("bash", ["-o", "pipefail", "-c", 'nix store dump-path "$1" | zstd -q -1 -T2 -o "$2"', "cache", path, dir + "/" + file]);
+  writeFileSync(dir + "/nix-cache-info", "StoreDir: /nix/store\n");
+  writeFileSync(dir + "/" + id + ".narinfo", [
+    "StorePath: " + path,
+    "URL: " + file,
+    "Compression: zstd",
+    "NarHash: " + query("--hash"),
+    "NarSize: " + query("--size"),
+    "References: " + refs.join(" "),
+    "",
+  ].join("\n"));
+}
+
+const paths = JSON.parse(process.env.VENDOR_PATHS);
 const context = Buffer.from(JSON.stringify(paths));
-const temp = mkdtempSync(process.env.RUNNER_TEMP + "/mac-cache-");
+const temp = mkdtempSync(process.env.RUNNER_TEMP + "/vendor-cache-");
 const store = "file://" + temp;
 const sealed = temp + ".partial";
 let restored = false;
 try {
   if (mode === "save") {
-    execFileSync("nix", ["copy", "--to", store + "?compression=zstd&compression-level=1", ...paths], { stdio: "inherit" });
+    if (linux) {
+      saveIdea(paths[0], temp);
+    } else {
+      execFileSync("nix", ["copy", "--to", store + "?compression=zstd&compression-level=1", ...paths], { stdio: "inherit" });
+    }
     const nonce = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(context);
     const tar = spawn("tar", ["-C", temp, "-cf", "-", "."], { stdio: ["ignore", "pipe", "inherit"] });
