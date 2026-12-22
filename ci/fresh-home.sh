@@ -59,7 +59,12 @@ case "$(uname -s)-$command" in
     sudo chown "$(id -u):$(id -g)" "$home"
     ;;
   Darwin-run)
-    exec env HOME="$home" USER="$user" LOGNAME="$user" "$@"
+    # linkGeneration installs the desktop mirrors before nix-env builds
+    # user-environment. On hosted Macs keep the build job's caches for that
+    # lookup, including when testing an upgrade.
+    exec env HOME="$home" USER="$user" LOGNAME="$user" \
+      NIX_CONFIG="substituters = https://cache.nixos.org https://cache.numtide.com https://nosugarcoffee.cachix.org" \
+      "$@"
     ;;
   *)
     echo "usage: $0 create|reset|run <user> <home> [command...]" >&2
