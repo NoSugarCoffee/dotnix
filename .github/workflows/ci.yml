@@ -196,6 +196,8 @@ jobs:
             fallback = true
             # Keep vendor downloads running while other jobs repack apps.
             max-jobs = 8
+            max-substitution-jobs = 48
+            http-connections = 64
             cores = 2
       # Fetch trees as GitHub archives, even when binary caches offer
       # unpacked nixpkgs. This keeps the input cache portable between the
