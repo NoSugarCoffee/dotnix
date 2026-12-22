@@ -1,0 +1,45 @@
+flake.lock
+  s_7d5b47f7333390::t_bc8143603f7972 180-181,184
+apps/vicinae/managed.json
+  s_7d5b47f7333390::t_7712418c44671d 3
+apps/google-chrome/default.nix
+  s_7d5b47f7333390::t_7712418c44671d 30-31
+.github/workflows/ci.yml
+  s_7d5b47f7333390::t_698b6b1c5289a5 188-189
+README.md
+  s_7d5b47f7333390::t_b6e7c6e0a53f77 82,150-151
+apps/nix/default.nix
+  s_7d5b47f7333390::t_2eb3e1314bb576 129-130
+apps/vicinae/default.nix
+  s_7d5b47f7333390::t_34b51266639b3d 8-50
+apps/vicinae/snippet_commands.py
+  s_7d5b47f7333390::t_6c7c5394e5d8d8 1-81
+ci/key-tools.toml
+  s_7d5b47f7333390::t_04a3e562382cff 172
+home.nix
+  s_7d5b47f7333390::t_f23ab2002f25a1 163
+lib/managed_settings.py
+  s_7d5b47f7333390::t_6915b5c5f70dfb 17-18,133
+scripts/bootstrap-macos.sh
+  s_7d5b47f7333390::t_b152311da92510 147,150
+tests/test_managed_settings.py
+  s_7d5b47f7333390::t_8afdf8388709ef 53-60
+tests/test_vicinae_snippet_commands.py
+  s_7d5b47f7333390::t_a922774cfcf661 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "80d7c67c38178bb56ee4bbd55b3796799e9bbfcf",
+  "prompts": {},
+  "sessions": {
+    "s_7d5b47f7333390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f9db1f3-b7be-4f13-bf8e-2781bebe07ec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
