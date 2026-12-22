@@ -126,8 +126,8 @@ in
     # cache.numtide.com serves llm-agents.nix packages (pi, orca, claude-desktop,
     # ...), which only hit when the flake's llm-agents pin matches.
     # nix-community.cachix.org is kept for other community builds.
-    # nosugarcoffee.cachix.org serves NoSugarCoffee/nur-packages (albert
-    # would otherwise compile from source).
+    # nosugarcoffee.cachix.org serves NoSugarCoffee/nur-packages (OBS,
+    # Vicinae, ...), which would otherwise be built locally.
     # HARD PREREQUISITE: the daemon silently ignores user-level substituters
     # unless the user is in trusted-users. bootstrap-macos.sh ensures that on
     # macOS; on other machines add it manually to the system nix.conf

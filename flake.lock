@@ -177,11 +177,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797914572,
-        "narHash": "sha256-8BOnM1MFQS9Ihh5xe19/AJETffzbzLZUGbAOysdMitU=",
+        "lastModified": 1797963685,
+        "narHash": "sha256-yB7wkWpj3/Hf9RlnnDd5w5SP2tErrlV8vbtKuCgjE58=",
         "owner": "NoSugarCoffee",
         "repo": "nur-packages",
-        "rev": "3e002ca55c693573b1541e45428c2d21468e10c1",
+        "rev": "b531f9038a37e0c6bedcdacde5a8c7bb2ec0659b",
         "type": "github"
       },
       "original": {

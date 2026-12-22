@@ -160,7 +160,7 @@ in
           rm -rf "$workDir"
         }
 
-        # wrapProgram (e.g. Albert's wrapQtApp) moves an app's real executable
+        # wrapProgram (e.g. nixpkgs' wrapQtApp) moves an app's real executable
         # aside to a hidden ".<name>-wrapped" sibling and writes a wrapper
         # script that `exec`s that sibling by its *absolute* store path. A
         # copy of the bundle still re-execs the immutable store original --

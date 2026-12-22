@@ -27,6 +27,8 @@
         "Sourcegraph" = "dgjhfomjieaadpoljlnidmbgkdffpack";
         "Tampermonkey" = "dhdgffkkebhmkfjojejmpbldmpobfkfo";
         "Doubao" = "dbjibobgilijgolhjdcbdebjhejelffo";
+        # Feeds tabs and bookmarks to apps/vicinae.
+        "Vicinae Integration" = "kcmipingpfbohfjckomimmahknoddnke";
       }
     );
   };

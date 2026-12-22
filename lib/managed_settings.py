@@ -14,6 +14,8 @@ from typing import Callable, Literal
 
 Format = Literal["json", "toml"]
 
+# A JSON string cannot span lines, so a line that starts with // is always a comment.
+JSON_COMMENT_LINE = re.compile(r"^\s*//.*$", re.MULTILINE)
 TOML_TABLE = re.compile(r"^\s*\[")
 TOML_TABLE_HEADER = re.compile(r"^\s*\[\s*([A-Za-z0-9_-]+)\s*\]\s*(?:#.*)?$")
 TOML_ASSIGNMENT = re.compile(r"^\s*([A-Za-z0-9_-]+)\s*=")
@@ -128,7 +130,7 @@ def _deep_merge(base: dict[str, object], overlay: dict[str, object]) -> dict[str
 
 def _load_json_object(text: str, label: str) -> dict[str, object]:
     try:
-        value = json.loads(text)
+        value = json.loads(JSON_COMMENT_LINE.sub("", text))
     except json.JSONDecodeError as error:
         raise ManagedSettingsError(f"{label} JSON is malformed ({error}); fix or delete it") from error
     if not isinstance(value, dict):

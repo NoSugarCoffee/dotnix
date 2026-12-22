@@ -1,0 +1,20 @@
+{
+  "global_shortcuts": {
+    "toggle": "cmd+space"
+  },
+  "providers": {
+    "browser-extension": {
+      "entrypoints": {
+        "browse-bookmarks": {
+          "alias": "b"
+        },
+        "browse-tabs": {
+          "alias": "t"
+        }
+      }
+    }
+  },
+  "updates": {
+    "show_notice": false
+  }
+}
