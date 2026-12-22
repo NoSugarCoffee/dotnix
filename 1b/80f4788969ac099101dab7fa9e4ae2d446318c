@@ -1,0 +1,21 @@
+ci/vendor-cache.mjs
+  s_a4761f88951c2b::t_23219de3266f44 6,26,37,59-62
+.github/workflows/ci.yml
+  s_a4761f88951c2b::t_23219de3266f44 192,279-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "1b80f4788969ac099101dab7fa9e4ae2d446318c",
+  "prompts": {},
+  "sessions": {
+    "s_a4761f88951c2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc6-0a7c-7db3-b389-8ae9a3ada85e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
