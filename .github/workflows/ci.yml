@@ -196,8 +196,6 @@ jobs:
             fallback = true
             # Keep vendor downloads running while other jobs repack apps.
             max-jobs = 8
-            max-substitution-jobs = 48
-            http-connections = 64
             cores = 2
       # Fetch trees as GitHub archives, even when binary caches offer
       # unpacked nixpkgs. This keeps the input cache portable between the
@@ -280,21 +278,8 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          config=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ matrix.system }}"
-          # Start both large downloads before the full closure fills Nix's
-          # queue. Nix shares the store paths and only the full build owns result.
-          vendor_pid=
-          if [[ $HOME_CONFIGURATIONS == homeConfigurations ]]; then
-            nix build --no-link "$config.pkgs.jetbrains.idea" "$config.pkgs.code-cursor" \
-              > "$RUNNER_TEMP/vendor.log" 2>&1 &
-            vendor_pid=$!
-          fi
-          status=0
-          nix build "$config.activationPackage" 2>&1 | tee "$RUNNER_TEMP/build.log" || status=$?
-          if [[ -n $vendor_pid ]]; then
-            wait "$vendor_pid" || cat "$RUNNER_TEMP/vendor.log" >&2
-          fi
-          if (( status )); then
+          attr=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage"
+          if ! nix build "$attr" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
             python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
             exit 1
           fi
