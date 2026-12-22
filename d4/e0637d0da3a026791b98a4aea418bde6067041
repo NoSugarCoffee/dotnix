@@ -1,0 +1,20 @@
+.github/workflows/ci.yml
+  s_a4761f88951c2b::t_3be131693b3335 200-201,204,206-207,209-212,214-220
+  s_a4761f88951c2b::t_0c733545ebbe3a 202,213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "d4e0637d0da3a026791b98a4aea418bde6067041",
+  "prompts": {},
+  "sessions": {
+    "s_a4761f88951c2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc6-0a7c-7db3-b389-8ae9a3ada85e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
