@@ -17,13 +17,21 @@ const archive = process.env.RUNNER_TEMP + "/mac-packages.enc";
 
 if (mode === "key") {
   const names = linux ? ["idea"] : ["android-sdk-cmdline-tools", "idea", "cursor", "google-chrome"];
-  const packages = execFileSync("nix", ["eval", "--json", attr, "--apply", `ps:
-    map (p: p.outPath) (builtins.filter
-      (p: builtins.elem (p.pname or p.name) [ ${names.map(name => JSON.stringify(name)).join(" ")} ]) ps)`]);
-  const paths = JSON.parse(packages).sort();
+  const packages = JSON.parse(execFileSync("nix", ["eval", "--json", attr, "--apply",
+    "ps: map (p: [ (p.pname or p.name) p.outPath ]) ps"]));
+  const paths = packages.filter(([name]) => names.includes(name)).map(([, path]) => path).sort();
   if (paths.length !== names.length) process.exit(0);
   const digest = createHmac("sha256", key).update(JSON.stringify(paths)).digest("hex");
   appendFileSync(process.env.GITHUB_OUTPUT, `key=${linux ? "linux-idea-v2" : "mac-v1"}-${digest}\npaths=${JSON.stringify(paths)}\n`);
+
+  // Overlap signed binary downloads with Actions cache restore. Only output
+  // paths are eligible. The full build handles misses and retries as usual.
+  const other = packages.map(([, path]) => path).filter(path =>
+    path.startsWith("/nix/store/") && !path.endsWith(".drv") && !paths.includes(path));
+  if (other.length) {
+    spawn("perl", ["-e", "alarm 90; exec @ARGV", "nix-store", "--realise", "--keep-going",
+      "--max-jobs", "0", ...other], { detached: true, stdio: "ignore" }).unref();
+  }
   process.exit(0);
 }
 
