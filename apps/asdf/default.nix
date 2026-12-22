@@ -25,8 +25,8 @@ in
     # slow connection), and linkGeneration is what actually creates file links
     # like ~/.config/nix/nix.conf. Running asdf first
     # would block those files from existing until the slowest download finishes.
-    activation.asdfLanguages = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      ( # Subshell: everything in here, including the PATH override, is scoped
+    activation.startAsdfLanguages = lib.hm.dag.entryBetween [ "copyApps" ] [ "linkGeneration" ] ''
+      installAsdfLanguages() ( # Subshell: everything in here, including the PATH override, is scoped
         # to this block. Activation steps all run in the same parent shell
         # otherwise, and a later step (linkGeneration) needs the nix-provided
         # bash this script itself is running under -- not macOS's ancient
@@ -93,6 +93,17 @@ in
 
         install_pinned golang 1.27.1
         install_pinned nodejs ${nodeVersion}
+        # asdf clones the Java plugin's entire release history (>400 MiB).
+        javaPlugin="$ASDF_DATA_DIR/plugins/java"
+        if [[ "''${GITHUB_ACTIONS:-}" == true && ! -v DRY_RUN && ! -e "$javaPlugin" ]]; then
+          if stage=$(mktemp -d "$ASDF_DATA_DIR/java.XXXXXX"); then
+            if git clone --quiet --depth 1 https://github.com/halcyon/asdf-java.git "$stage" 2>/dev/null; then
+              mv "$stage" "$javaPlugin"
+            else
+              rm -rf "$stage"
+            fi
+          fi
+        fi
         # Java default is a JRE (no javac); if you need compilation on the
         # default, bump this to the matching temurin-<major>.<...> JDK string.
         install_pinned java temurin-jre-26.0.2+10
@@ -136,6 +147,20 @@ in
         fi
         true # this subshell's own exit status must always be 0
       )
+
+      # Let copyApps own the background job so a failed copy cannot
+      # leave an installer running against the next activation.
+      if [[ "''${DOTNIX_PARALLEL_ACTIVATION:-}" == 1 ]]; then
+        asdfInstallPending=1
+      else
+        installAsdfLanguages
+      fi
+    '';
+    # piPackages depends on asdfLanguages for its npm executable.
+    activation.asdfLanguages = lib.hm.dag.entryAfter [ "startAsdfLanguages" "copyApps" ] ''
+      if [[ -v asdfInstallPending ]]; then
+        installAsdfLanguages
+      fi
     '';
     # asdf itself comes from home.packages; this exposes the shims it installs
     # into (~/.asdf/shims) so `go`/`node`/`python`/`java` resolve without

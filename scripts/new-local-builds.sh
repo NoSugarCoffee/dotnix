@@ -28,9 +28,6 @@ attribute=$3
 
 local_builds() {
   local dry_run status=0
-  # Called from a command substitution, where set -e does not abort a failed
-  # assignment. Return the dry-run status so a fetch or cache error is not
-  # parsed as an empty build list.
   dry_run=$(nix build --dry-run "$1#$attribute" 2>&1 >/dev/null) || status=$?
   if [[ $status -ne 0 ]]; then
     echo "nix build --dry-run failed for $1#$attribute" >&2
@@ -44,11 +41,17 @@ local_builds() {
     sort -u
 }
 
-# Capture both lists before comm. A process substitution drops the producer's
-# status, and comm then treats a failed dry-run as "built nothing".
-base_builds=$(local_builds "$base") || exit $?
-candidate_builds=$(local_builds "$candidate") || exit $?
-new=$(comm -13 <(printf '%s\n' "$base_builds") <(printf '%s\n' "$candidate_builds")) || exit $?
+# Both plans query the remote caches independently. Wait for both exit
+# codes: a failed dry run must never look like an empty build list.
+plans=$(mktemp -d)
+trap 'rm -f "$plans/base" "$plans/candidate"; rmdir "$plans"' EXIT
+local_builds "$base" > "$plans/base" &
+base_pid=$!
+candidate_status=0
+local_builds "$candidate" > "$plans/candidate" || candidate_status=$?
+wait "$base_pid"
+if (( candidate_status )); then exit "$candidate_status"; fi
+new=$(comm -13 "$plans/base" "$plans/candidate")
 if [[ -n $new ]]; then
   echo "::error::$candidate builds these locally, but $base does not:"
   echo "$new"
