@@ -279,23 +279,6 @@ jobs:
         run: |
           set -euo pipefail
           attr=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ matrix.system }}.activationPackage"
-          (
-            export LC_ALL=C
-            uptime
-            getconf _NPROCESSORS_ONLN || sysctl -n hw.ncpu
-            for ((i=0; i<120; i++)); do
-              date -u '+%FT%TZ CPU% command'
-              ps -A -o pcpu=,comm= | sort -nr | awk 'NR<=8 {sub(/^.*\//, "", $2); print $1, $2}'
-              if [[ $RUNNER_OS == macOS ]]; then
-                iostat -w 1 -c 2
-              else
-                vmstat -w 1 2
-              fi
-              sleep 9
-            done
-          ) >"$RUNNER_TEMP/profile.log" 2>&1 &
-          sampler=$!
-          trap 'kill "$sampler" 2>/dev/null || true; wait "$sampler" || true; cat "$RUNNER_TEMP/profile.log" || true' EXIT
           if ! nix build "$attr" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
             python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
             exit 1
