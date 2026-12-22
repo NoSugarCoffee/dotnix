@@ -227,33 +227,34 @@ jobs:
           # World-writable: on Linux the checks run as the new account.
           mkdir -p "$REASONS"
           chmod 1777 "$REASONS"
-      # On Linux JetBrains' tiny menu library pulls in both the full
-      # IntelliJ and Android source trees. Cache just its runtime closure,
-      # keyed by the exact output (stable across unrelated lock updates).
-      - name: Locate IntelliJ's Linux menu library
-        id: libdbm
+      # IntelliJ's menu library pulls in two source trees. Android build
+      # tools need the dev output of 32-bit ncurses, which Hydra can miss.
+      - name: Locate Linux build dependencies
+        id: deps
         if: matrix.target == 'linux' && env.HOME_CONFIGURATIONS == 'homeConfigurations'
         run: |
-          attr=".#homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.pkgs.jetbrains.idea-oss.libdbm"
-          if path=$(nix eval --raw "$attr.outPath"); then
-            echo "path=$path" >> "$GITHUB_OUTPUT"
-            echo "key=${path##*/}" >> "$GITHUB_OUTPUT"
+          attr=".#homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.pkgs"
+          if paths=$(nix eval --raw "$attr" --apply 'p: builtins.concatStringsSep " " [
+            p.jetbrains.idea-oss.libdbm.outPath
+            p.pkgsi686Linux.ncurses5.dev.outPath
+          ]'); then
+            echo "paths=$paths" >> "$GITHUB_OUTPUT"
+            echo "key=$(printf %s "$paths" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/cache@v5
-        id: menu-cache
-        if: steps.libdbm.outputs.key != ''
+        id: deps-cache
+        if: steps.deps.outputs.key != ''
         with:
-          key: nix-v1-${{ steps.libdbm.outputs.key }}
-          path: ${{ runner.temp }}/libdbm
-      - name: Restore the Linux menu library
-        if: steps.menu-cache.outputs.cache-hit == 'true'
+          key: nix-linux-deps-${{ steps.deps.outputs.key }}
+          path: ${{ runner.temp }}/linux-deps
+      - name: Restore Linux build dependencies
+        if: steps.deps-cache.outputs.cache-hit == 'true'
         env:
-          LIBDBM: ${{ steps.libdbm.outputs.path }}
+          DEPS: ${{ steps.deps.outputs.paths }}
         run: |
-          # Only the exact local Actions cache entry is unsigned. Do not
-          # change signature requirements for any network substituter.
-          nix copy --from "file://$RUNNER_TEMP/libdbm" --no-check-sigs "$LIBDBM" ||
-            echo "::warning::Cannot restore libdbm, building from source"
+          read -ra paths <<< "$DEPS"
+          nix copy --from "file://$RUNNER_TEMP/linux-deps" --no-check-sigs "${paths[@]}" ||
+            echo "::warning::Cannot restore Linux dependencies, building from source"
 
       # Only the flake-update bot's PR: a hand-written PR adding a package
       # nobody caches is a deliberate choice, not cache lag.
@@ -283,15 +284,17 @@ jobs:
             exit 1
           fi
 
-      - name: Cache the Linux menu library if IntelliJ used it
-        if: steps.libdbm.outputs.key != '' && steps.menu-cache.outputs.cache-hit != 'true'
+      - name: Cache Linux build dependencies
+        if: steps.deps.outputs.key != '' && steps.deps-cache.outputs.cache-hit != 'true'
         env:
-          LIBDBM: ${{ steps.libdbm.outputs.path }}
+          DEPS: ${{ steps.deps.outputs.paths }}
         run: |
-          if [[ -d "$LIBDBM" ]]; then
-            nix copy --to "file://$RUNNER_TEMP/libdbm?compression=zstd" "$LIBDBM" ||
-              echo "::warning::Could not cache libdbm"
-          fi
+          read -ra paths <<< "$DEPS"
+          for path in "${paths[@]}"; do
+            [[ -d "$path" ]] || exit 0
+          done
+          nix copy --to "file://$RUNNER_TEMP/linux-deps?compression=zstd" "${paths[@]}" ||
+            echo "::warning::Could not cache Linux dependencies"
 
       # Run the activation scripts in an empty home at the path the
       # configuration names, the way the first `just switch` on a new
