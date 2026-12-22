@@ -164,7 +164,7 @@ jobs:
             system: x86_64-linux
             homes: /home
           - target: macos
-            runner: macos-latest
+            runner: ${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-15' }}
             system: aarch64-darwin
             homes: /Users
     runs-on: ${{ matrix.runner }}
@@ -274,30 +274,6 @@ jobs:
             exit 1
           fi
 
-      - name: Identify vendor outputs
-        id: vendor
-        if: >-
-          env.HOME_CONFIGURATIONS == 'homeConfigurations' &&
-          github.event_name != 'schedule' && !github.event.repository.fork &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        continue-on-error: true
-        env:
-          DOTNIX_BUILD_CACHE_KEY: ${{ secrets.DOTNIX_BUILD_CACHE_KEY }}
-        run: node ci/vendor-cache.mjs key ".#homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.config.home.packages"
-      - uses: actions/cache@v5
-        id: vendor-cache
-        if: steps.vendor.outputs.key != ''
-        with:
-          key: ${{ steps.vendor.outputs.key }}
-          path: ${{ runner.temp }}/mac-packages.enc
-      - name: Restore vendor outputs
-        if: steps.vendor-cache.outputs.cache-hit == 'true'
-        continue-on-error: true
-        env: &vendor-cache-env
-          DOTNIX_BUILD_CACHE_KEY: ${{ secrets.DOTNIX_BUILD_CACHE_KEY }}
-          VENDOR_PATHS: ${{ steps.vendor.outputs.paths }}
-        run: node ci/vendor-cache.mjs restore
-
       - name: Build the configuration
         id: build
         run: |
@@ -307,12 +283,6 @@ jobs:
             python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
             exit 1
           fi
-
-      - name: Cache vendor outputs
-        if: steps.vendor.outputs.key != '' && steps.vendor-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        env: *vendor-cache-env
-        run: node ci/vendor-cache.mjs save
 
       - name: Cache Linux build dependencies
         if: steps.deps.outputs.key != '' && steps.deps-cache.outputs.cache-hit != 'true'
