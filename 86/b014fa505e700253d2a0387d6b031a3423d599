@@ -1,0 +1,19 @@
+tests/test_nix_gc.py
+  s_f4572a8a637657::t_ccac1bdee05bf4 198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "86b014fa505e700253d2a0387d6b031a3423d599",
+  "prompts": {},
+  "sessions": {
+    "s_f4572a8a637657": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29deb-bc55-7d31-86a4-f06c79d0126d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
