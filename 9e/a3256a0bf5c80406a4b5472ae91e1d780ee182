@@ -1,0 +1,21 @@
+.github/workflows/ci.yml
+  s_a4761f88951c2b::t_92d80e6319bba6 277-301,304-305,309-313,318-322
+ci/mac-cache.mjs
+  s_a4761f88951c2b::t_92d80e6319bba6 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "9ea3256a0bf5c80406a4b5472ae91e1d780ee182",
+  "prompts": {},
+  "sessions": {
+    "s_a4761f88951c2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc6-0a7c-7db3-b389-8ae9a3ada85e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
