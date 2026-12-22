@@ -28,9 +28,6 @@ attribute=$3
 
 local_builds() {
   local dry_run status=0
-  # Called from a command substitution, where set -e does not abort a failed
-  # assignment. Return the dry-run status so a fetch or cache error is not
-  # parsed as an empty build list.
   dry_run=$(nix build --dry-run "$1#$attribute" 2>&1 >/dev/null) || status=$?
   if [[ $status -ne 0 ]]; then
     echo "nix build --dry-run failed for $1#$attribute" >&2

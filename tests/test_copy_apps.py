@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -219,12 +220,45 @@ class CopyAppsTest(unittest.TestCase):
             check=False,
         )
 
+    def run_with_held_worker(self, setup: str, rsync: str, ready: Path) -> int:
+        stale = self.make_app(self.hm / "Stale.app", ext=False)
+        script = self.write_script(rsync)
+        runner = f"""
+            set -euo pipefail
+            run() {{ "$@"; }}
+            hold() {{
+                touch blocked
+                until [[ -e release ]]; do sleep 0.02; done
+            }}
+            {setup}
+            source "{script}"
+        """
+        with subprocess.Popen(["bash", "-c", runner], cwd=self.box, env=self.env(), stderr=subprocess.DEVNULL) as parent:
+            try:
+                deadline = time.monotonic() + 10
+                while not ((self.box / "blocked").exists() and ready.exists()):
+                    self.assertIsNone(parent.poll(), "activation exited before the workers started")
+                    self.assertLess(time.monotonic(), deadline, "workers did not reach the barrier")
+                    time.sleep(0.02)
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    parent.wait(timeout=0.25)
+                self.assertTrue(stale.exists(), "cleanup raced the blocked worker")
+            finally:
+                (self.box / "release").touch()
+            return parent.wait(timeout=10)
+
     @patch.dict(os.environ, DOTNIX_PARALLEL_ACTIVATION="1")
     def test_parallel_copy_waits_for_all_user_and_system_bundles(self) -> None:
         for i in range(7):
             self.make_app(self.source / f"App {i}.app", ext=bool(i % 2))
-        result = self.run_copyapps()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        setup = f"""
+            delayed_rsync() {{
+                if [[ ${{@: -1}} == */"App 3.app" ]]; then hold; fi
+                "{self.rsync}" "$@"
+            }}
+        """
+        self.assertEqual(self.run_with_held_worker(setup, "delayed_rsync", self.markers / "App 6.app"), 0)
+        self.assertFalse((self.hm / "Stale.app").exists())
         for i in range(7):
             name = f"App {i}.app"
             app = (self.apps if i % 2 else self.hm) / name
@@ -236,10 +270,14 @@ class CopyAppsTest(unittest.TestCase):
     @patch.dict(os.environ, DOTNIX_PARALLEL_ACTIVATION="1")
     def test_parallel_copy_failure_blocks_cleanup(self) -> None:
         self.make_app(self.source / "Broken.app", ext=False)
-        stale = self.make_app(self.hm / "Stale.app", ext=False)
-        result = self.run_copyapps(self.write_script("false"))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertTrue(stale.exists())
+        setup = """
+            asdfInstallPending=1
+            installAsdfLanguages() { hold; touch installed; }
+            failing_rsync() { touch failed; return 1; }
+        """
+        self.assertNotEqual(self.run_with_held_worker(setup, "failing_rsync", self.box / "failed"), 0)
+        self.assertTrue((self.box / "installed").exists())
+        self.assertTrue((self.hm / "Stale.app").exists())
         self.assertFalse((self.markers / "Broken.app").exists())
 
     def test_app_without_extension_stays_in_target_folder(self) -> None:

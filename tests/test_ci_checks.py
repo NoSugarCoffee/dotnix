@@ -9,6 +9,7 @@ import plistlib
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -263,6 +264,21 @@ class SmokeTest(QuietTest):
             self.assertIn("退出码 4", reasons["crash（新开的 zsh 终端）"])
             self.assertIn("系统自带", reasons["sh（新开的 zsh 终端）"])
             self.assertIn("找不到命令", reasons["nowhere（新开的 zsh 终端）"])
+
+
+class FreshHomeTest(unittest.TestCase):
+    def test_mac_preserves_caller_config_and_sets_substituters(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            uname = Path(tmp) / "uname"
+            uname.write_text("#!/bin/sh\necho Darwin\n")
+            uname.chmod(0o755)
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], NIX_CONFIG="connect-timeout = 73")
+            result = subprocess.check_output(
+                ["bash", str(REPO / "ci/fresh-home.sh"), "run", "ci", tmp, "printenv", "NIX_CONFIG"],
+                env=env,
+                text=True,
+            )
+            self.assertTrue(result.startswith("connect-timeout = 73\nsubstituters = https://cache.nixos.org "))
 
 
 class ShellVariableTest(unittest.TestCase):

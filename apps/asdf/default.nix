@@ -148,19 +148,18 @@ in
         true # this subshell's own exit status must always be 0
       )
 
-      # The disposable macOS runner can install toolchains while copyApps
-      # copies bundles. Keep interactive switches in the foreground.
+      # Let copyApps own the background job so a failed copy cannot
+      # leave an installer running against the next activation.
       if [[ "''${DOTNIX_PARALLEL_ACTIVATION:-}" == 1 ]]; then
-        installAsdfLanguages &
-        asdfInstallPid=$!
+        asdfInstallPending=1
       else
         installAsdfLanguages
       fi
     '';
     # piPackages depends on asdfLanguages for its npm executable.
     activation.asdfLanguages = lib.hm.dag.entryAfter [ "startAsdfLanguages" "copyApps" ] ''
-      if [[ -v asdfInstallPid ]]; then
-        wait "$asdfInstallPid"
+      if [[ -v asdfInstallPending ]]; then
+        installAsdfLanguages
       fi
     '';
     # asdf itself comes from home.packages; this exposes the shims it installs

@@ -320,7 +320,12 @@ in
         # Reap every worker before sweeping stale apps, even on failure.
         if [[ "''${DOTNIX_PARALLEL_ACTIVATION:-}" == 1 ]] && ! hasLoginKeychain; then
           entries=("$sourceFolder"/*)
-          copyPids=()
+          workerPids=()
+          if [[ -v asdfInstallPending ]]; then
+            installAsdfLanguages &
+            workerPids+=("$!")
+            unset asdfInstallPending
+          fi
           workers=4
           for ((worker=0; worker<workers; worker++)); do
             (
@@ -328,13 +333,13 @@ in
                 copyApp "''${entries[i]}"
               done
             ) &
-            copyPids+=("$!")
+            workerPids+=("$!")
           done
-          copyStatus=0
-          for pid in "''${copyPids[@]}"; do
-            wait "$pid" || copyStatus=$?
+          workerStatus=0
+          for pid in "''${workerPids[@]}"; do
+            wait "$pid" || workerStatus=$?
           done
-          if (( copyStatus )); then exit "$copyStatus"; fi
+          if (( workerStatus )); then exit "$workerStatus"; fi
         else
           for entry in "$sourceFolder"/*; do
             copyApp "$entry"

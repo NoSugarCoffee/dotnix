@@ -64,7 +64,7 @@ case "$(uname -s)-$command" in
     # user-environment. On hosted Macs keep the build job's caches for that
     # lookup, including when testing an upgrade.
     exec env HOME="$home" USER="$user" LOGNAME="$user" \
-      NIX_CONFIG="substituters = https://cache.nixos.org https://cache.numtide.com https://nosugarcoffee.cachix.org" \
+      NIX_CONFIG="${NIX_CONFIG:-}"$'\n'"substituters = https://cache.nixos.org https://cache.numtide.com https://nosugarcoffee.cachix.org" \
       "$@"
     ;;
   *)
