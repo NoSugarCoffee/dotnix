@@ -48,6 +48,23 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: DeterminateSystems/determinate-nix-action@v3
+      # Seed the portable input cache on main and manual runs. Without binary substitutes
+      # Determinate Nix keeps the locked trees as Git packs instead of
+      # materializing hundreds of thousands of files in /nix/store. Only
+      # cache the packs and fetch index, never evaluations or build outputs.
+      - uses: actions/cache@v5
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        id: inputs
+        with:
+          key: &inputs-key nix-inputs-v1-${{ hashFiles('flake.lock') }}
+          path: &inputs-path |
+            ~/.cache/nix/tarball-cache-v2
+            ~/.cache/nix/fetcher-cache-v4.sqlite
+      - name: Pack locked inputs for subsequent builds
+        if: steps.inputs.outcome == 'success' && steps.inputs.outputs.cache-hit != 'true'
+        run: |
+          nix --store "$RUNNER_TEMP/inputs" flake prefetch-inputs --option substituters "" . ||
+            echo "::warning::Input cache incomplete, builds can fetch missing inputs"
       # Discovery rather than named modules: naming them meant every test file
       # added since the first one (session restore, release pins) silently
       # never ran here.
@@ -194,11 +211,17 @@ jobs:
             # A cache answering 504 for a path no cache has (the profile's
             # own user-environment) failed activation once; build it instead.
             fallback = true
-      # Evaluation fetches the flake's inputs one after another, and each of
-      # the five nixpkgs copies takes ~30 s to unpack on a macOS runner;
-      # this fetches them all at once. Linux unpacks fast enough not to gain.
+            # Keep vendor downloads running while other jobs repack apps.
+            max-jobs = 8
+            cores = 2
+      # On a lock bump the previous main still covers unchanged revisions.
+      # Always prefetch so a miss or a new input uses the normal substitutes.
+      - uses: actions/cache/restore@v5
+        with:
+          key: *inputs-key
+          path: *inputs-path
+          restore-keys: nix-inputs-v1-
       - name: Prefetch flake inputs
-        if: matrix.target == 'macos'
         run: nix flake prefetch-inputs .
       - id: user
         run: |
@@ -209,6 +232,34 @@ jobs:
           # World-writable: on Linux the checks run as the new account.
           mkdir -p "$REASONS"
           chmod 1777 "$REASONS"
+      # On Linux JetBrains' tiny menu library pulls in both the full
+      # IntelliJ and Android source trees. Cache just its runtime closure,
+      # keyed by the exact output (stable across unrelated lock updates).
+      - name: Locate IntelliJ's Linux menu library
+        id: libdbm
+        if: matrix.target == 'linux' && env.HOME_CONFIGURATIONS == 'homeConfigurations'
+        run: |
+          attr=".#homeConfigurations.${{ steps.user.outputs.name }}-${{ matrix.system }}.pkgs.jetbrains.idea-oss.libdbm"
+          if path=$(nix eval --raw "$attr.outPath"); then
+            echo "path=$path" >> "$GITHUB_OUTPUT"
+            echo "key=${path##*/}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/cache@v5
+        id: menu-cache
+        if: steps.libdbm.outputs.key != ''
+        with:
+          key: nix-v1-${{ steps.libdbm.outputs.key }}
+          path: ${{ runner.temp }}/libdbm
+      - name: Restore the Linux menu library
+        if: steps.menu-cache.outputs.cache-hit == 'true'
+        env:
+          LIBDBM: ${{ steps.libdbm.outputs.path }}
+        run: |
+          # Only the exact local Actions cache entry is unsigned. Do not
+          # change signature requirements for any network substituter.
+          nix copy --from "file://$RUNNER_TEMP/libdbm" --no-check-sigs "$LIBDBM" ||
+            echo "::warning::Cannot restore libdbm, building from source"
+
       # Only the flake-update bot's PR: a hand-written PR adding a package
       # nobody caches is a deliberate choice, not cache lag.
       - name: Flake update adds no local builds on macOS
@@ -237,6 +288,16 @@ jobs:
             exit 1
           fi
 
+      - name: Cache the Linux menu library if IntelliJ used it
+        if: steps.libdbm.outputs.key != '' && steps.menu-cache.outputs.cache-hit != 'true'
+        env:
+          LIBDBM: ${{ steps.libdbm.outputs.path }}
+        run: |
+          if [[ -d "$LIBDBM" ]]; then
+            nix copy --to "file://$RUNNER_TEMP/libdbm?compression=zstd" "$LIBDBM" ||
+              echo "::warning::Could not cache libdbm"
+          fi
+
       # Run the activation scripts in an empty home at the path the
       # configuration names, the way the first `just switch` on a new
       # machine does (see ci/fresh-home.sh). Steps that may fail on a laptop
@@ -248,6 +309,7 @@ jobs:
         env:
           USERNAME: ${{ steps.user.outputs.name }}
           NEW_HOME: ${{ steps.user.outputs.home }}
+          DOTNIX_PARALLEL_ACTIVATION: ${{ matrix.target == 'macos' && '1' || '0' }}
         run: |
           set -euo pipefail
           ci/fresh-home.sh create "$USERNAME" "$NEW_HOME"

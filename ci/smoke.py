@@ -22,6 +22,7 @@ import shlex
 import subprocess
 import sys
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -102,12 +103,10 @@ def tool_path(home: Path, tool: Tool) -> Path:
     return home / ".nix-profile" / "bin" / tool.bin
 
 
-def check_profile(tool: Tool, home: Path, user: str, report: Report) -> None:
-    what = f"{tool.bin}（直接运行）"
+def profile_result(tool: Tool, home: Path, user: str) -> tuple[bool, str]:
     exe = tool_path(home, tool)
     if not exe.exists():
-        report.fail(what, f"关键工具 {tool.bin} 没有装上：找不到 {exe}")
-        return
+        return False, f"关键工具 {tool.bin} 没有装上：找不到 {exe}"
     path = f"{home}/.nix-profile/bin:{home}/.asdf/shims:/usr/bin:/bin"
     try:
         result = subprocess.run(
@@ -120,16 +119,27 @@ def check_profile(tool: Tool, home: Path, user: str, report: Report) -> None:
             timeout=TOOL_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
-        report.fail(what, f"关键工具 {tool.bin} 运行超过 {TOOL_TIMEOUT_S} 秒没有结束")
-        return
+        return False, f"关键工具 {tool.bin} 运行超过 {TOOL_TIMEOUT_S} 秒没有结束"
     except OSError as exc:
-        report.fail(what, f"关键工具 {tool.bin} 无法启动：{exc}")
-        return
+        return False, f"关键工具 {tool.bin} 无法启动：{exc}"
     if result.returncode != 0:
         output = first_line(result.stderr) or first_line(result.stdout)
-        report.fail(what, f"关键工具 {tool.bin} 无法运行（退出码 {result.returncode}）：{output}")
-        return
-    report.ok(f"{what}: {first_line(result.stdout) or first_line(result.stderr)}")
+        return False, f"关键工具 {tool.bin} 无法运行（退出码 {result.returncode}）：{output}"
+    return True, first_line(result.stdout) or first_line(result.stderr)
+
+
+def check_profiles(tools: list[Tool], home: Path, user: str, report: Report) -> None:
+    # Launch independent binaries together, reporting in config order so
+    # the first failure in the summary does not depend on process timing.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        checks = [pool.submit(profile_result, tool, home, user) for tool in tools]
+        for tool, check in zip(tools, checks, strict=True):
+            what = f"{tool.bin}（直接运行）"
+            success, detail = check.result()
+            if success:
+                report.ok(f"{what}: {detail}")
+            else:
+                report.fail(what, detail)
 
 
 def zsh_script(tools: list[Tool]) -> str:
@@ -275,8 +285,7 @@ def main(argv: list[str]) -> int:
     report = Report()
 
     print("::group::关键工具（直接运行）")
-    for tool in tools:
-        check_profile(tool, args.home, args.user, report)
+    check_profiles(tools, args.home, args.user, report)
     print("::endgroup::")
 
     print("::group::关键工具（新开的 zsh 终端）")

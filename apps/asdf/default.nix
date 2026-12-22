@@ -25,8 +25,8 @@ in
     # slow connection), and linkGeneration is what actually creates file links
     # like ~/.config/nix/nix.conf. Running asdf first
     # would block those files from existing until the slowest download finishes.
-    activation.asdfLanguages = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      ( # Subshell: everything in here, including the PATH override, is scoped
+    activation.startAsdfLanguages = lib.hm.dag.entryBetween [ "copyApps" ] [ "linkGeneration" ] ''
+      installAsdfLanguages() ( # Subshell: everything in here, including the PATH override, is scoped
         # to this block. Activation steps all run in the same parent shell
         # otherwise, and a later step (linkGeneration) needs the nix-provided
         # bash this script itself is running under -- not macOS's ancient
@@ -136,6 +136,21 @@ in
         fi
         true # this subshell's own exit status must always be 0
       )
+
+      # The disposable macOS runner can install toolchains while copyApps
+      # copies bundles. Keep interactive switches in the foreground.
+      if [[ "''${DOTNIX_PARALLEL_ACTIVATION:-}" == 1 ]]; then
+        installAsdfLanguages &
+        asdfInstallPid=$!
+      else
+        installAsdfLanguages
+      fi
+    '';
+    # piPackages depends on asdfLanguages for its npm executable.
+    activation.asdfLanguages = lib.hm.dag.entryAfter [ "startAsdfLanguages" "copyApps" ] ''
+      if [[ -v asdfInstallPid ]]; then
+        wait "$asdfInstallPid"
+      fi
     '';
     # asdf itself comes from home.packages; this exposes the shims it installs
     # into (~/.asdf/shims) so `go`/`node`/`python`/`java` resolve without
