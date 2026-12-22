@@ -188,7 +188,8 @@ in
 
         run mkdir -p "$targetFolder" "$markerFolder" "$systemMarkerFolder"
 
-        for entry in "$sourceFolder"/*; do
+        copyApp() {
+          local entry=$1
           name=$(basename "$entry")
           storePath=$(readlink -f "$entry")
           appFolder=$targetFolder
@@ -312,7 +313,38 @@ in
             echo "removing $name from $staleFolder..." >&2
             run rm -rf "$staleFolder/$name" "$staleMarkerFolder/$name"
           fi
-        done
+        }
+
+        # On a fresh CI home each bundle has its own destination and
+        # markers. Keep signing serial when a login keychain is present.
+        # Reap every worker before sweeping stale apps, even on failure.
+        if [[ "''${DOTNIX_PARALLEL_ACTIVATION:-}" == 1 ]] && ! hasLoginKeychain; then
+          entries=("$sourceFolder"/*)
+          workerPids=()
+          if [[ -v asdfInstallPending ]]; then
+            installAsdfLanguages &
+            workerPids+=("$!")
+            unset asdfInstallPending
+          fi
+          workers=4
+          for ((worker=0; worker<workers; worker++)); do
+            (
+              for ((i=worker; i<''${#entries[@]}; i+=workers)); do
+                copyApp "''${entries[i]}"
+              done
+            ) &
+            workerPids+=("$!")
+          done
+          workerStatus=0
+          for pid in "''${workerPids[@]}"; do
+            wait "$pid" || workerStatus=$?
+          done
+          if (( workerStatus )); then exit "$workerStatus"; fi
+        else
+          for entry in "$sourceFolder"/*; do
+            copyApp "$entry"
+          done
+        fi
 
         for existing in "$targetFolder"/*.app "$markerFolder"/*; do
           name=$(basename "$existing")
