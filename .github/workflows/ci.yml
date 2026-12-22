@@ -180,19 +180,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: ${{ github.event_name == 'schedule' && '0' || '1' }}
-      # The daemon needs its substituters at startup. A client-only
-      # --extra-substituters flag affects the plan but can miss the build.
-      - name: Prepare a private vendor cache
-        id: vendor-store
-        if: >-
-          env.HOME_CONFIGURATIONS == 'homeConfigurations' &&
-          github.event_name != 'schedule' && !github.event.repository.fork &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        run: |
-          dir="$RUNNER_TEMP/vendor-cache"
-          mkdir -m 700 "$dir"
-          echo "StoreDir: /nix/store" > "$dir/nix-cache-info"
-          echo "url=file://$dir?priority=1&trusted=1" >> "$GITHUB_OUTPUT"
       # The same Nix as the owner's machines (scripts/bootstrap-macos.sh).
       - uses: DeterminateSystems/determinate-nix-action@v3
         with:
@@ -202,7 +189,7 @@ jobs:
             # on nosugarcoffee.cachix.org. Without them CI recompiles albert
             # and refetches vendor release assets, which upstream sometimes
             # deletes (orca v1.4.226).
-            extra-substituters = https://cache.numtide.com?priority=45 https://nosugarcoffee.cachix.org ${{ steps.vendor-store.outputs.url }}
+            extra-substituters = https://cache.numtide.com?priority=45 https://nosugarcoffee.cachix.org
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
             # A cache answering 504 for a path no cache has (the profile's
             # own user-environment) failed activation once; build it instead.
@@ -276,9 +263,6 @@ jobs:
         if: matrix.target == 'macos' && github.event_name == 'pull_request' && github.head_ref == 'chore/flake-update'
         run: |
           set -euo pipefail
-          # Dry runs must not cache misses in the still-empty local store.
-          remote=$(nix config show substituters | tr ' ' '\n' | grep '^https://' | paste -sd ' ' -)
-          export NIX_CONFIG="substituters = $remote"
           if ! scripts/new-local-builds.sh \
             "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}" \
             . \
@@ -292,7 +276,10 @@ jobs:
 
       - name: Identify vendor outputs
         id: vendor
-        if: steps.vendor-store.outputs.url != ''
+        if: >-
+          env.HOME_CONFIGURATIONS == 'homeConfigurations' &&
+          github.event_name != 'schedule' && !github.event.repository.fork &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         continue-on-error: true
         env:
           DOTNIX_BUILD_CACHE_KEY: ${{ secrets.DOTNIX_BUILD_CACHE_KEY }}

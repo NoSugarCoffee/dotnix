@@ -3,7 +3,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { appendFileSync, createReadStream, createWriteStream, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, createReadStream, createWriteStream, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 
@@ -23,28 +23,8 @@ if (mode === "key") {
   const paths = JSON.parse(packages).sort();
   if (paths.length !== names.length) process.exit(0);
   const digest = createHmac("sha256", key).update(JSON.stringify(paths)).digest("hex");
-  appendFileSync(process.env.GITHUB_OUTPUT, `key=${linux ? "linux-idea" : "mac"}-v1-${digest}\npaths=${JSON.stringify(paths)}\n`);
+  appendFileSync(process.env.GITHUB_OUTPUT, `key=${linux ? "linux-idea-v2" : "mac-v1"}-${digest}\npaths=${JSON.stringify(paths)}\n`);
   process.exit(0);
-}
-
-// IDEA on Linux references a large runtime closure already on upstream
-// caches. Keep only the IDE's NAR and let Nix resolve its references.
-function saveIdea(path, dir) {
-  const id = path.split("/").pop().split("-")[0];
-  const query = flag => execFileSync("nix-store", ["--query", flag, path], { encoding: "utf8" }).trim();
-  const refs = query("--references").replaceAll("/nix/store/", "").split("\n");
-  const file = id + ".nar.zst";
-  execFileSync("bash", ["-o", "pipefail", "-c", 'nix store dump-path "$1" | zstd -q -1 -T2 -o "$2"', "cache", path, dir + "/" + file]);
-  writeFileSync(dir + "/nix-cache-info", "StoreDir: /nix/store\n");
-  writeFileSync(dir + "/" + id + ".narinfo", [
-    "StorePath: " + path,
-    "URL: " + file,
-    "Compression: zstd",
-    "NarHash: " + query("--hash"),
-    "NarSize: " + query("--size"),
-    "References: " + refs.join(" "),
-    "",
-  ].join("\n"));
 }
 
 const paths = JSON.parse(process.env.VENDOR_PATHS);
@@ -54,11 +34,7 @@ const store = "file://" + temp;
 const sealed = temp + ".partial";
 try {
   if (mode === "save") {
-    if (linux) {
-      saveIdea(paths[0], temp);
-    } else {
-      execFileSync("nix", ["copy", "--to", store + "?compression=zstd&compression-level=1", ...paths], { stdio: "inherit" });
-    }
+    execFileSync("nix", ["copy", "--to", store + "?compression=zstd&compression-level=1", ...paths], { stdio: "inherit" });
     const nonce = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(context);
     const tar = spawn("tar", ["-C", temp, "-cf", "-", "."], { stdio: ["ignore", "pipe", "inherit"] });
@@ -80,7 +56,10 @@ try {
     cipher.setAuthTag(trailer.subarray(12)).setAAD(context);
     const tar = temp + "/cache.tar";
     await pipeline(createReadStream(archive, { end: end - 1 }), cipher, createWriteStream(tar));
-    execFileSync("tar", ["-C", process.env.RUNNER_TEMP + "/vendor-cache", "-xf", tar]);
+    execFileSync("tar", ["-C", temp, "-xf", tar]);
+    rmSync(tar);
+    execFileSync("nix", ["copy", "--from", store, "--no-check-sigs", ...paths], { stdio: "inherit" });
+    execFileSync("nix", ["path-info", ...paths], { stdio: "inherit" });
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });
