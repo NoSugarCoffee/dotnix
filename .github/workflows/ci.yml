@@ -189,7 +189,7 @@ jobs:
             # on nosugarcoffee.cachix.org. Without them CI recompiles albert
             # and refetches vendor release assets, which upstream sometimes
             # deletes (orca v1.4.226).
-            extra-substituters = https://cache.numtide.com https://nosugarcoffee.cachix.org
+            extra-substituters = https://cache.numtide.com?priority=45 https://nosugarcoffee.cachix.org
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
             # A cache answering 504 for a path no cache has (the profile's
             # own user-environment) failed activation once; build it instead.
