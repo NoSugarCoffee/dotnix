@@ -86,16 +86,48 @@ STUB_NIX_COLLECT_GARBAGE = textwrap.dedent(
 )
 
 
-class NixGcCommentTest(unittest.TestCase):
-    def test_comment_does_not_claim_rollback_is_exactly_one_switch(self) -> None:
-        text = NIX_FILE.read_text()
-        self.assertNotIn("rollback reaches back exactly one switch", text)
-        self.assertIn("after the job runs", text)
+@unittest.skipUnless(shutil.which("nix-env"), "requires Nix")
+class SwitchGenerationsTest(unittest.TestCase):
+    """Run real nix-env against temporary profiles only."""
 
-    def test_keep_count_is_read_from_nix_declaration(self) -> None:
-        keep = generations_to_keep()
-        self.assertGreaterEqual(keep, 1)
-        self.assertIn(f"generationsToKeep = {keep};", NIX_FILE.read_text())
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.profile = self.root / "home-manager"
+
+    def prune(self, current: int, previous: int | None, ids: list[int]) -> list[int]:
+        for number in ids:
+            target = self.root / str(number)
+            target.mkdir()
+            (self.root / f"home-manager-{number}-link").symlink_to(target)
+        self.profile.symlink_to(f"home-manager-{current}-link")
+        result = subprocess.run(
+            [
+                "bash",
+                str(NIX_FILE.with_name("prune-generations.sh")),
+                str(self.profile),
+                str(self.root / str(previous)) if previous else "",
+                str(generations_to_keep()),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.profile.resolve(), (self.root / str(current)).resolve())
+        return [n for n in ids if (self.root / f"home-manager-{n}-link").is_symlink()]
+
+    def test_first_switch(self) -> None:
+        self.assertEqual(self.prune(1, None, [1]), [1])
+
+    def test_unchanged_home_keeps_rollback(self) -> None:
+        self.assertEqual(self.prune(12, 12, [8, 9, 11, 12]), [11, 12])
+
+    def test_skip_failed_or_intermediate_generations(self) -> None:
+        self.assertEqual(self.prune(12, 9, [8, 9, 10, 11, 12]), [9, 12])
+
+    def test_rollback_keeps_the_previously_active_generation(self) -> None:
+        self.assertEqual(self.prune(9, 12, [8, 9, 10, 11, 12]), [9, 12])
 
 
 class NixGcScriptTest(unittest.TestCase):
