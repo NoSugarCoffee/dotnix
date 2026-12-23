@@ -1,10 +1,28 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  homeDirectory,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # The app's CLI finds its bundle identifier through the path it was invoked by; run from the
   # symlink in bin/ it finds no Info.plist and aborts, so exec it from inside the bundle.
+  # Prefer the copied app (/Applications when copyApps installed it there for its
+  # SystemExtension, or Home Manager Apps) over the store bundle so running the CLI does
+  # not stamp com.apple.macl onto /nix/store.
   darwinCli = lib.hiPrio (
     pkgs.writeShellScriptBin "tailscale" ''
-      exec "${pkgs.tailscale-gui}/Applications/Tailscale.app/Contents/MacOS/Tailscale" "$@"
+      for candidate in \
+        "/Applications/Tailscale.app/Contents/MacOS/Tailscale" \
+        "${homeDirectory}/${config.targets.darwin.copyApps.directory}/Tailscale.app/Contents/MacOS/Tailscale" \
+        "${pkgs.tailscale-gui}/Applications/Tailscale.app/Contents/MacOS/Tailscale"; do
+        if [ -x "$candidate" ]; then
+          exec "$candidate" "$@"
+        fi
+      done
+      echo "tailscale: bundle executable not found" >&2
+      exit 1
     ''
   );
 in

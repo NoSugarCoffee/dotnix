@@ -47,11 +47,11 @@ def extract_nix_gc() -> str:
     start = text.index(start_tok) + len(start_tok)
     end = text.index("\n  '';", start)
     block = nix_dedent(nix_unescape(text[start:end]))
-    block = block.replace("${config.nix.package}/bin/nix-env", "nix-env")
-    block = block.replace("${config.nix.package}/bin/nix-collect-garbage", "nix-collect-garbage")
+    block = block.replace("${nixBinDir}/nix-env", "nix-env")
+    block = block.replace("${nixBinDir}/nix-collect-garbage", "nix-collect-garbage")
     block = block.replace("${config.xdg.stateHome}", "${XDG_STATE_HOME}")
     block = block.replace("${toString generationsToKeep}", keep)
-    leftovers = re.findall(r"\$\{(?:config|lib|pkgs|toString)[^}]*\}", block)
+    leftovers = re.findall(r"\$\{(?:config|lib|pkgs|toString|nixBinDir)[^}]*\}", block)
     if leftovers:
         raise AssertionError(f"unsubstituted nix interpolations: {leftovers}")
     return block
