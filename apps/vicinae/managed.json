@@ -3,6 +3,21 @@
     "toggle": "cmd+space"
   },
   "providers": {
+    "ai": {
+      "preferences": {
+        "defaultModel": "openrouter:google/gemini-helium",
+        "enableTools": true,
+        "providers": {
+          "openrouter": {
+            "fields": {},
+            "type": "openrouter"
+          }
+        }
+      }
+    },
+    "ai-commands": {
+      "enabled": true
+    },
     "browser-extension": {
       "entrypoints": {
         "browse-bookmarks": {
@@ -10,6 +25,13 @@
         },
         "browse-tabs": {
           "alias": "t"
+        }
+      }
+    },
+    "scripts": {
+      "entrypoints": {
+        "google-search.sh": {
+          "alias": "gg"
         }
       }
     }
