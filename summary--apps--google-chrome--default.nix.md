@@ -1,2 +1,3 @@
-`sha256: 73c21d38813e69c36f04aff4edb32c04b0645e160ba3586867b2e081182028a9`
-Darwin-only Google Chrome package and app link. Declares a fixed set of external Chrome Web Store extensions, installed by Chrome for every profile; profile-level enable, disable, and removal remain user-controlled.
+`765d7448b1fc65e21f073385c735ad663ab9455df27a6ae4983b45ea832bfa5d`
+
+macOS-only Chrome module. Installs Google Chrome, links the copied app into the user Applications directory, and configures external extensions including Bitwarden, Buster, Grammarly, JSONView, Obsidian Web Clipper, React Developer Tools, Sourcegraph, Tampermonkey, Doubao, and Vicinae Integration.
