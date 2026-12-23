@@ -13,8 +13,11 @@ let
   # not stamp com.apple.macl onto /nix/store.
   darwinCli = lib.hiPrio (
     pkgs.writeShellScriptBin "tailscale" ''
+      if [ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ] \
+        && /usr/bin/xattr -p home-manager.copied "/Applications/Tailscale.app" >/dev/null 2>&1; then
+        exec "/Applications/Tailscale.app/Contents/MacOS/Tailscale" "$@"
+      fi
       for candidate in \
-        "/Applications/Tailscale.app/Contents/MacOS/Tailscale" \
         "${homeDirectory}/${config.targets.darwin.copyApps.directory}/Tailscale.app/Contents/MacOS/Tailscale" \
         "${pkgs.tailscale-gui}/Applications/Tailscale.app/Contents/MacOS/Tailscale"; do
         if [ -x "$candidate" ]; then
