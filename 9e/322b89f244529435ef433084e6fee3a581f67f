@@ -1,0 +1,23 @@
+apps/vicinae/default.nix
+  s_7d5b47f7333390::t_1167798f1fc3f2 16-18
+apps/vicinae/google-search.sh
+  s_7d5b47f7333390::t_b09c748ecc49f7 1-9
+apps/vicinae/managed.json
+  s_7d5b47f7333390::t_984f67f7856363 6-20,30-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.56-trip",
+  "base_commit_sha": "9e322b89f244529435ef433084e6fee3a581f67f",
+  "prompts": {},
+  "sessions": {
+    "s_7d5b47f7333390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f9db1f3-b7be-4f13-bf8e-2781bebe07ec",
+        "model": "unknown"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
