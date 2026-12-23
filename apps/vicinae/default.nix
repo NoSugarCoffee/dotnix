@@ -13,6 +13,9 @@ in
 lib.mkIf (vicinae != null) {
   home.packages = [ vicinae ];
 
+  # Its alias in managed.json refers to this file name.
+  xdg.dataFile."vicinae/scripts/google-search.sh".source = ./google-search.sh;
+
   # Home Manager's own programs.vicinae asserts Linux.
   # Vicinae saves settings changed in its own UI to this file, so it stays
   # writable and only the keys in managed.json are reset on each switch.
