@@ -37,6 +37,7 @@ run() {
 # on_tracked <pattern...> -- <command...>
 # Run the command on the tracked files matching the patterns. Without files a
 # linter would pass, wait for input or pick its own, so that is a failure.
+# shellcheck disable=SC2329 # Invoked through run.
 on_tracked() {
   local patterns=() files=() list file
   while [ "$1" != -- ]; do
