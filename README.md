@@ -91,6 +91,7 @@ just switch
 | `just update` | Update flake inputs |
 | `just show` | Show flake outputs |
 | `just test` | Run the Python tests with CI's bash, rsync and GNU coreutils |
+| `just lint` | Run CI's linters (checks only, changes nothing) |
 
 Each successful switch keeps the current Home Manager generation and the previous
 working generation. The user profile also keeps its pre-switch version so an

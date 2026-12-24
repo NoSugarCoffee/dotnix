@@ -139,8 +139,9 @@ pinned agents) from building from source.
 
 - Tests: `nix develop -c just test` from the flake root. `just` is only in the devShell.
   The recipe uses host `python3` and nixpkgs bash, rsync, and coreutils.
-- Lint uses the same tools as the `lint` job in `.github/workflows/ci.yml`: `statix`,
-  `deadnix`, `nixfmt`, `ruff`, and `shellcheck`, via `nix shell --inputs-from .`.
+- Lint: `nix develop -c just lint`. It runs `scripts/lint.sh`: `statix`, `deadnix`, `nixfmt`,
+  `ruff`, and `shellcheck` from this flake's nixpkgs. The last three see only files git tracks,
+  so `git add` new files first.
 - Linux closure, same as `build-linux`: `nix build .#homeConfigurations.$(nix eval --raw .#username)-x86_64-linux.activationPackage`.
   `nix flake check` does not instantiate `home.packages`; the lint job evaluates those
   separately.
