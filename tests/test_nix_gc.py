@@ -17,6 +17,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 NIX_FILE = REPO / "apps" / "nix" / "default.nix"
@@ -130,9 +131,43 @@ class SwitchGenerationsTest(unittest.TestCase):
         self.assertEqual(self.prune(9, 12, [8, 9, 10, 11, 12]), [9, 12])
 
 
+class BashVersionGuardTest(unittest.TestCase):
+    def set_up_with_bash(self, version: str) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bash = Path(tmp) / "bash"
+            bash.write_text(f"#!/bin/sh\necho '{version}'\n")
+            bash.chmod(0o755)
+            with mock.patch.dict(os.environ, {"PATH": tmp}):
+                NixGcScriptTest.setUpClass()
+
+    def test_old_bash_skips_and_points_to_just_test(self) -> None:
+        for version in ("3 2", "4 3"):
+            with self.subTest(version), self.assertRaisesRegex(unittest.SkipTest, "just test"):
+                self.set_up_with_bash(version)
+
+    def test_compatible_bash_does_not_skip(self) -> None:
+        for version in ("4 4", "5 3"):
+            with self.subTest(version):
+                try:
+                    self.set_up_with_bash(version)
+                except unittest.SkipTest as skip:
+                    self.fail(f"unexpected skip: {skip}")
+
+
 class NixGcScriptTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        # Before 4.4, bash treats an empty array as unbound under `set -u`.
+        bash_version = subprocess.run(
+            ["bash", "-c", 'echo "${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"'],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        if tuple(map(int, bash_version)) < (4, 4):
+            raise unittest.SkipTest(
+                f"bash {'.'.join(bash_version)} on PATH is older than 4.4; run `just test`"
+            )
         cls.keep = generations_to_keep()
         cls.block = extract_nix_gc()
         if cls.keep < 1:
