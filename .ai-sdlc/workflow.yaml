@@ -1,0 +1,9 @@
+# What this repository changes in Sedulic's default workflow.
+apiVersion: ai-sdlc.io/v1alpha1
+kind: Workflow
+metadata: { name: dotnix, extends: default@1 }
+spec:
+  nodes:
+    # A person accepts the approach before any code is written.
+    plan: { kind: agent, role: planner, with: { enabled: true } }
+  edges: []
