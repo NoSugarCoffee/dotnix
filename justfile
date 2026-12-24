@@ -31,3 +31,7 @@ update:
 # (activation blocks call GNU-only flags like `readlink -m`).
 test:
     nix shell --inputs-from . nixpkgs#bash nixpkgs#rsync nixpkgs#coreutils --command python3 -m unittest discover -s tests -t tests
+
+# Run CI's linters. Checks only, never changes a file.
+lint:
+    bash scripts/lint.sh
