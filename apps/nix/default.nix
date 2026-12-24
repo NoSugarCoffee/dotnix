@@ -6,6 +6,16 @@
 }:
 let
   generationsToKeep = 2;
+  # The daemon's own CLI; the profile path is fixed by the Determinate
+  # installer, which bootstrap-macos.sh requires on macOS.
+  determinateNix = pkgs.runCommandLocal "determinate-nix-bin" { } ''
+    mkdir -p $out
+    ln -s /nix/var/nix/profiles/default/bin $out/bin
+  '';
+  # Use Determinate's CLI on macOS so the weekly GC job stays aligned with
+  # the system daemon and does not warn on Determinate-only nix.conf keys.
+  nixBinDir =
+    if pkgs.stdenv.hostPlatform.isDarwin then "${determinateNix}/bin" else "${config.nix.package}/bin";
   pruneGenerations = pkgs.writeShellScript "prune-generations" (
     builtins.readFile ./prune-generations.sh
   );
@@ -49,7 +59,7 @@ let
       for profile in "$dir"/*; do
         case "$profile" in *-link) continue ;; esac
         [ -L "$profile" ] || continue
-        if ${config.nix.package}/bin/nix-env --profile "$profile" \
+        if ${nixBinDir}/nix-env --profile "$profile" \
           --delete-generations +"$generationsToKeep"; then
           echo "nix-gc: pruned $profile" >&2
           pruned=$((pruned + 1))
@@ -64,13 +74,7 @@ let
       exit 1
     fi
 
-    exec ${config.nix.package}/bin/nix-collect-garbage
-  '';
-  # The daemon's own CLI; the profile path is fixed by the Determinate
-  # installer, which bootstrap-macos.sh requires on macOS.
-  determinateNix = pkgs.runCommandLocal "determinate-nix-bin" { } ''
-    mkdir -p $out
-    ln -s /nix/var/nix/profiles/default/bin $out/bin
+    exec ${nixBinDir}/nix-collect-garbage
   '';
 in
 {
