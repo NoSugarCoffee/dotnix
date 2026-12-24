@@ -211,7 +211,10 @@
           };
         in
         {
-          default = pkgs.mkShell {
+          # No compiler: on macOS it brings an Apple SDK whose xcrun looks git up on
+          # PATH. When that git is a wrapper that calls Apple's git, such as git-ai,
+          # the two start each other until the machine has no processes left.
+          default = pkgs.mkShellNoCC {
             packages = [ pkgs.just ];
           };
         }
