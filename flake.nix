@@ -20,7 +20,8 @@
     };
 
     # Source of prebuilt AI-agent packages that nixpkgs doesn't carry or
-    # carries late (apm, ccstatusline, claude-desktop, codex, grok-bot, orca, pi).
+    # carries late (apm, ccstatusline, claude-desktop, codex, grok, grok-bot,
+    # orca, pi). grok also exposes the cursor-agent / agent CLIs.
     # Intentionally *not* following our nixpkgs: its packages are built
     # against its own nixpkgs-unstable pin and cached on cache.numtide.com,
     # which only hits when the revisions match.
@@ -116,7 +117,7 @@
               "ccstatusline"
               "claude-code"
               "claude-desktop"
-              "cursor-agent"
+              "grok"
               "grok-bot"
               "orca"
             ]) llm-agents.packages.${system}
