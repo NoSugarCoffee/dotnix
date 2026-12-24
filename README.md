@@ -5,22 +5,26 @@
   [![home-manager](https://img.shields.io/badge/home--manager-26.05-5277C3?logo=nixos&logoColor=white)](https://github.com/nix-community/home-manager/tree/release-26.05)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-  **Declarative Home Manager dotfiles for macOS (Apple Silicon / Intel) and Linux (x86_64).**
+  **Personal Home Manager dotfiles for Linux + macOS — reproducible, declarative, zero drift.**
 </div>
 
-## Quick Start
+---
 
-**New Mac** (no Nix, `git`, or clone needed — installs [Determinate Nix](https://install.determinate.systems/) and applies for `$USER`):
+## 📖 Overview
+
+Declares packages, dotfiles, and tool configs in one Nix flake so a single command applies the same setup on Linux and macOS.
+
+## 🚀 Quick start
+
+**New machine, no Nix installed** — installs [Determinate Nix](https://install.determinate.systems/) if missing and applies this flake for `$USER` (no clone or `git` needed):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/NoSugarCoffee/dotnix/main/scripts/bootstrap-macos.sh | bash
 ```
 
-- Open a new terminal and re-run if Nix was just installed.
-- Uses `lib/proxy.nix` (`127.0.0.1:7890`) by default; if no proxy is running, bootstrap opens Clash Verge first — import a subscription and re-run.
-
-<details>
-<summary>No proxy / VPN (<code>DOTNIX_DIRECT=1</code>)</summary>
+- Open a new terminal and re-run if Nix was just installed; re-run anytime to update.
+- Without a proxy listening on `lib/proxy.nix` (`127.0.0.1:7890`), bootstrap opens Clash Verge first — import a subscription and re-run.
+- Skip the proxy (direct / VPN) with `DOTNIX_DIRECT=1`, unsetting any shell proxy vars first:
 
 ```sh
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY \
@@ -28,23 +32,26 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u AL
   | env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY DOTNIX_DIRECT=1 bash
 ```
 
-</details>
-
-**Already have Nix** (first switch from a checkout; uses `username` in `flake.nix`):
+**Already have Nix, no home-manager yet** — first switch from a checkout (targets `username` in `flake.nix`):
 
 ```sh
-nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-x86_64-linux"     # Linux
-nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-aarch64-darwin"   # macOS (Apple Silicon)
-nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-x86_64-darwin"    # macOS (Intel)
+# Linux
+nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-x86_64-linux"
+
+# macOS (Apple Silicon)
+nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-aarch64-darwin"
+
+# macOS (Intel)
+nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-x86_64-darwin"
 ```
 
-**Day-to-day updates:** `just switch` (adapts to `$USER`/`$HOME` automatically via `scripts/local-flake.sh`).
+**Day to day** — once `just` is on PATH:
 
-**Before & after your first switch:**
-- Move `~/.zshrc` aside first (`zsh` is managed; put local overrides in `~/.zshrc-local`; `~/.gitconfig` is untouched).
-- **macOS:** grant *Accessibility* & *Screen Recording* to `/Applications/CuaDriver.app` and `kitty` (`~/Applications/Home Manager Apps`), approve Tailscale in `/Applications`, and enable Chrome extensions per profile.
+```sh
+just switch
+```
 
-## Managed Packages
+## 📦 Managed packages
 
 | | 🍎 🐧 Both | 🍎 macOS only | 🐧 Linux only |
 |---|---|---|---|
@@ -58,31 +65,48 @@ nix run .#home-manager -- switch --flake ".#$(nix eval --raw .#username)-x86_64-
 | **Network** | [clash-verge-rev](https://www.clashverge.dev/) · [inetutils](https://www.gnu.org/software/inetutils/) (telnet and other network tools) | [tailscale](https://tailscale.com/) (app + CLI) | [tailscale](https://tailscale.com/) (CLI + daemon) |
 | **Utilities** | — | [vicinae](https://vicinae.com/) (Apple Silicon) · [scroll-reverser](https://pilotmoon.com/scrollreverser/) · [doubaoime](https://shurufa.doubao.com/pc) (豆包输入法, pending nur-packages) · [cida](https://github.com/Xuanwo/cida) · [digup](https://github.com/ARahim3/DigUp) | [copyq](https://hluk.github.io/CopyQ/) |
 
-## Commands
+## 🔧 Commands
 
 | Command | Description |
-|---|---|
-| `just switch` | Apply the configuration (keeps current + previous working generation) |
+|---------|-------------|
+| `just switch` | Apply the configuration |
 | `just build` | Build without switching |
-| `just generations` | List Home Manager generations |
+| `just generations` | Show Home Manager generations |
 | `just update` | Update flake inputs |
 | `just show` | Show flake outputs |
-| `just test` | Run tests with CI's bash, rsync, and GNU coreutils |
-| `just lint` | Run CI's linters (read-only) |
+| `just test` | Run the Python tests with CI's bash, rsync and GNU coreutils |
+| `just lint` | Run CI's linters (checks only, changes nothing) |
 
-## Fork
+Each switch keeps the current and previous working generation for rollback (`just generations`). Weekly Nix GC reclaims unused store paths (`nix store gc` to run sooner).
 
-Set `username` in `flake.nix` (keep `username` and `homeDirectory` single-line for `scripts/inject-account.sh`), and update `repo`/`branch` in `scripts/bootstrap-macos.sh` or `lib/proxy.nix` if needed.
+## 🔄 Automated flake updates
 
-For daily auto-update PRs ([`.github/workflows/flake-update.yml`](.github/workflows/flake-update.yml)), set a fine-grained `UPDATE_PAT` secret (`contents: write`, `pull-requests: write`), enable **Allow auto-merge**, and require `lint`, `build-linux`, and `build-macos` on `main`.
+[`.github/workflows/flake-update.yml`](.github/workflows/flake-update.yml) opens a daily PR bumping `flake.lock` and enables squash auto-merge once CI passes. Required repository settings:
 
-## Notes
+- **`UPDATE_PAT` secret** — fine-grained PAT (`contents: write`, `pull-requests: write`); `GITHUB_TOKEN` holds PR CI for manual approval.
+- **Allow auto-merge** enabled in repository Settings → General.
+- **Branch protection on `main`** requiring `lint`, `build-linux`, and `build-macos`.
 
-- **Writable configs & multi-account Claude:** Codex (`apps/codex/managed.toml`) and Claude Code (`apps/claude-code/settings.nix`) stay writable outside managed keys; `claude-profile NAME` runs separate Claude accounts under `~/.claude-profiles/NAME`.
-- **Runtimes & services:** `apps/asdf/default.nix` pins Go, Node.js, Java, and Maven (Python comes from nixpkgs). Docker runs via `colima` on macOS (`colima stop && colima start --cpu 4 --memory 8`) and host `dockerd` on Linux; Linux Tailscale requires host `tailscaled`.
-- **macOS scripts:** Toggle build-time daemon proxy with `bash scripts/nix-daemon-proxy.sh` (`DOTNIX_DIRECT=1` to clear); clean duplicate `/nix/store` Open With entries with `bash scripts/refresh-macos-apps.sh`. `kitty` is locally re-signed so privacy grants survive rebuilds.
-- **Extra sources & mirrors:** [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) (macOS repacks), [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (AI agents, no Intel Mac), and TUNA/USTC mirrors via macOS bootstrap.
+## 🍴 Fork
 
-## License
+`username` in `flake.nix` is the single source of truth — fork and change just that line:
+
+```nix
+let
+  username = "liangliangdai";
+```
+
+Keep `username` and `homeDirectory` on **one** line each (`scripts/inject-account.sh` rewrites them line-by-line for `scripts/bootstrap-macos.sh`).
+
+## 📝 Notes
+
+- **Shell & git:** Move `~/.zshrc` aside before switching (`zsh` is managed; local config goes in `~/.zshrc-local`). `~/.gitconfig` is unmanaged.
+- **AI configs:** Codex (`apps/codex/managed.toml`) and Claude Code (`apps/claude-code/settings.nix`) stay writable outside managed keys. Use `claude-profile NAME [args…]` for separate Claude accounts.
+- **macOS permissions:** After switching, grant Accessibility and Screen Recording to `/Applications/CuaDriver.app` and `kitty` (`~/Applications/Home Manager Apps`), approve Tailscale in `/Applications`, and enable new Chrome extensions per profile.
+- **Docker & Tailscale:** macOS uses `colima` (resize with `colima stop && colima start --cpu 4 --memory 8`) and standalone Tailscale. On Linux, both `dockerd` and `tailscaled` are host services.
+- **Languages & extra packages:** `apps/asdf/default.nix` pins Go, Node, Java, and Maven (Python comes from nixpkgs). Packages nixpkgs lacks come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) and [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (no Intel Mac builds).
+- **macOS utilities:** Toggle the build-time daemon proxy on an existing install with `bash scripts/nix-daemon-proxy.sh` (`DOTNIX_DIRECT=1` to clear); clean duplicate Open With entries with `bash scripts/refresh-macos-apps.sh`.
+
+## 📄 License
 
 MIT — see [LICENSE](LICENSE).
