@@ -1,0 +1,230 @@
+name: Build and verify target
+description: Build, activate into a fresh home, and smoke-test a dotnix target platform.
+
+inputs:
+  target:
+    description: Target platform label ('linux' or 'macos')
+    required: true
+  system:
+    description: Nix system triple ('x86_64-linux' or 'aarch64-darwin')
+    required: true
+  homes:
+    description: Parent directory for user homes ('/home' or '/Users')
+    required: true
+
+outputs:
+  layers:
+    description: Layer status JSON emitted by ci/report.py
+    value: ${{ steps.report.outputs.layers }}
+
+runs:
+  using: composite
+  steps:
+    # The same Nix as the owner's machines (scripts/bootstrap-macos.sh).
+    - uses: DeterminateSystems/determinate-nix-action@v3
+      with:
+        extra-conf: |
+          # llm-agents' packages (orca, paperclip, ...) are built and cached
+          # only on cache.numtide.com, nur-packages' (obs, vicinae, ...) only
+          # on nosugarcoffee.cachix.org. Without them CI rebuilds them
+          # and refetches vendor release assets, which upstream sometimes
+          # deletes (orca v1.4.226).
+          extra-substituters = https://cache.numtide.com?priority=45 https://nosugarcoffee.cachix.org
+          extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= nosugarcoffee.cachix.org-1:gQkOArBt+myqJZvfmk4L6LqbuScp2LCn2fG1bWRoJhE=
+          # A cache answering 504 for a path no cache has (the profile's
+          # own user-environment) failed activation once; build it instead.
+          fallback = true
+          # Keep vendor downloads running while other jobs repack apps.
+          max-jobs = 8
+          cores = 2
+
+    # Fetch trees as GitHub archives, even when binary caches offer
+    # unpacked nixpkgs. This keeps the input cache portable between the
+    # two runners. Use exact keys so daily updates never accumulate trees.
+    - uses: actions/cache/restore@v5
+      id: inputs-cache
+      with:
+        key: nix-inputs-v2-${{ hashFiles('flake.lock') }}
+        path: ~/.cache/nix
+
+    - name: Prefetch flake inputs
+      shell: bash
+      run: |
+        nix --version
+        nix --store "$RUNNER_TEMP/inputs" flake prefetch-inputs --option substituters "" . ||
+          nix flake prefetch-inputs .
+        du -sh "$HOME"/.cache/nix/* || true
+
+    # Capture only the fresh runner's input cache before evaluation,
+    # activation or any user programs can write to it.
+    - uses: actions/cache/save@v5
+      if: inputs.target == 'linux' && steps.inputs-cache.outputs.cache-hit != 'true'
+      with:
+        key: ${{ steps.inputs-cache.outputs.cache-primary-key }}
+        path: ~/.cache/nix
+
+    - id: user
+      shell: bash
+      run: |
+        user=$(nix eval --raw .#username)
+        echo "name=$user" >> "$GITHUB_OUTPUT"
+        echo "home=${{ inputs.homes }}/$user" >> "$GITHUB_OUTPUT"
+        # Each layer's step writes its failure reason here for the summary.
+        # World-writable: on Linux the checks run as the new account.
+        mkdir -p "$REASONS"
+        chmod 1777 "$REASONS"
+
+    # IntelliJ's menu library pulls in two source trees. Android build
+    # tools need the dev output of 32-bit ncurses, which Hydra can miss.
+    - name: Locate Linux build dependencies
+      id: deps
+      if: inputs.target == 'linux' && env.HOME_CONFIGURATIONS == 'homeConfigurations'
+      shell: bash
+      run: |
+        attr=".#homeConfigurations.${{ steps.user.outputs.name }}-${{ inputs.system }}.pkgs"
+        if paths=$(nix eval --raw "$attr" --apply 'p: builtins.concatStringsSep " " [
+          p.jetbrains.idea-oss.libdbm.outPath
+          p.pkgsi686Linux.ncurses5.dev.outPath
+        ]'); then
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+          echo "key=$(printf %s "$paths" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        fi
+
+    - uses: actions/cache@v5
+      id: deps-cache
+      if: steps.deps.outputs.key != ''
+      with:
+        key: nix-linux-deps-${{ steps.deps.outputs.key }}
+        path: ${{ runner.temp }}/linux-deps
+
+    - name: Restore Linux build dependencies
+      if: steps.deps-cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        DEPS: ${{ steps.deps.outputs.paths }}
+      run: |
+        read -ra paths <<< "$DEPS"
+        nix copy --from "file://$RUNNER_TEMP/linux-deps" --no-check-sigs "${paths[@]}" ||
+          echo "::warning::Cannot restore Linux dependencies, building from source"
+
+    # Only the flake-update bot's PR: a hand-written PR adding a package
+    # nobody caches is a deliberate choice, not cache lag.
+    - name: Flake update adds no local builds on macOS
+      id: newbuilds
+      if: inputs.target == 'macos' && github.event_name == 'pull_request' && github.head_ref == 'chore/flake-update'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! scripts/new-local-builds.sh \
+          "github:${{ github.repository }}/${{ github.event.pull_request.base.sha }}" \
+          . \
+          "homeConfigurations.${{ steps.user.outputs.name }}-${{ inputs.system }}.activationPackage" \
+          2>&1 | tee "$RUNNER_TEMP/newbuilds.log"; then
+          if grep -q 'builds these locally' "$RUNNER_TEMP/newbuilds.log"; then
+            echo "这次依赖更新后，有软件在缓存里还没有、需要在本机编译；等缓存跟上后明天的更新会重试" > "$REASONS/newbuilds.txt"
+          fi
+          exit 1
+        fi
+
+    - name: Build the configuration
+      id: build
+      shell: bash
+      run: |
+        set -euo pipefail
+        attr=".#$HOME_CONFIGURATIONS.${{ steps.user.outputs.name }}-${{ inputs.system }}.activationPackage"
+        if ! nix build "$attr" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+          python3 ci/report.py build-reason "$RUNNER_TEMP/build.log" > "$REASONS/build.txt"
+          exit 1
+        fi
+
+    - name: Cache Linux build dependencies
+      if: steps.deps.outputs.key != '' && steps.deps-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        DEPS: ${{ steps.deps.outputs.paths }}
+      run: |
+        read -ra paths <<< "$DEPS"
+        for path in "${paths[@]}"; do
+          [[ -d "$path" ]] || exit 0
+        done
+        nix copy --to "file://$RUNNER_TEMP/linux-deps?compression=zstd" "${paths[@]}" ||
+          echo "::warning::Could not cache Linux dependencies"
+
+    # Run the activation scripts in an empty home at the path the
+    # configuration names, the way the first `just switch` on a new
+    # machine does (see ci/fresh-home.sh). Steps that may fail on a laptop
+    # without breaking the switch only print a warning, so the exit status
+    # alone proves little: ci/activation_log.py fails the step on any
+    # warning or error line.
+    - name: Install into an empty home
+      id: activate
+      shell: bash
+      env:
+        USERNAME: ${{ steps.user.outputs.name }}
+        NEW_HOME: ${{ steps.user.outputs.home }}
+        DOTNIX_PARALLEL_ACTIVATION: ${{ inputs.target == 'macos' && '1' || '0' }}
+      run: |
+        set -euo pipefail
+        ci/fresh-home.sh create "$USERNAME" "$NEW_HOME"
+        status=0
+        ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" "$(readlink -f result)/activate" 2>&1 \
+          | tee "$RUNNER_TEMP/activate.log" || status=$?
+        if [ "$status" -ne 0 ]; then
+          last=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/activate.log" | tail -n 1 | cut -c1-200 || true)
+          echo "安装脚本中途出错退出（退出码 ${status}）：\`$last\`" > "$REASONS/activate.txt"
+          exit 1
+        fi
+        python3 ci/activation_log.py "$RUNNER_TEMP/activate.log" \
+          --allowlist ci/activation-allowlist.txt --reason "$REASONS/activate.txt"
+
+    # Every tool in ci/key-tools.toml must run, from the profile and from a
+    # new interactive zsh, and every app must be a complete bundle.
+    # The new account on Linux may not read the runner's checkout, so the
+    # checks run from a copy.
+    - name: Check the key tools and apps work
+      id: works
+      shell: bash
+      env:
+        USERNAME: ${{ steps.user.outputs.name }}
+        NEW_HOME: ${{ steps.user.outputs.home }}
+      run: |
+        set -euo pipefail
+        checks=$(mktemp -d /tmp/dotnix-ci.XXXXXX)
+        cp -R ci "$checks/"
+        chmod -R a+rX "$checks"
+        ci/fresh-home.sh run "$USERNAME" "$NEW_HOME" python3 "$checks/ci/smoke.py" \
+          --system ${{ inputs.target }} --home "$NEW_HOME" --user "$USERNAME" \
+          --reason "$REASONS/works.txt"
+
+    # Weekly only: the full build costs two downloads of every vendor
+    # package, and a PR changes too little for an upgrade to differ from a
+    # fresh install.
+    - name: Upgrade from last week's main
+      id: upgrade
+      if: github.event_name == 'schedule'
+      shell: bash
+      env:
+        USERNAME: ${{ steps.user.outputs.name }}
+        NEW_HOME: ${{ steps.user.outputs.home }}
+      run: >-
+        ci/upgrade.sh "$USERNAME" "$NEW_HOME"
+        "homeConfigurations.$USERNAME-${{ inputs.system }}.activationPackage"
+        "$(readlink -f result)" "$REASONS"
+
+    - name: Show the home layout after a failure
+      if: failure() && steps.activate.outcome != 'skipped'
+      shell: bash
+      run: find -L "${{ steps.user.outputs.home }}" -maxdepth 4 2>/dev/null | sort
+
+    - name: Record the result for the summary
+      id: report
+      if: ${{ always() }}
+      shell: bash
+      run: >-
+        python3 ci/report.py layers --job ${{ inputs.target }}
+        --reasons "$REASONS" --output layers
+        --outcome newbuilds=${{ steps.newbuilds.outcome }}
+        --outcome build=${{ steps.build.outcome }}
+        --outcome activate=${{ steps.activate.outcome }}
+        --outcome works=${{ steps.works.outcome }}
+        --outcome upgrade=${{ steps.upgrade.outcome }}
