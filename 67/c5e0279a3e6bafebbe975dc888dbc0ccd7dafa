@@ -1,0 +1,24 @@
+tests/test_ci_checks.py
+  s_ffd57f014ea8de::t_43ba73ff5fbb14 307,314,327-328
+.github/workflows/ci.yml
+  s_ffd57f014ea8de::t_1cbc4897350361 43-45
+  s_ffd57f014ea8de::t_43ba73ff5fbb14 9
+ci/changed_paths.py
+  s_ffd57f014ea8de::t_43ba73ff5fbb14 3-5,20,28,38,45,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "67c5e0279a3e6bafebbe975dc888dbc0ccd7dafa",
+  "prompts": {},
+  "sessions": {
+    "s_ffd57f014ea8de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47ea3121-1c73-46e2-9cd2-709a809d51d3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
