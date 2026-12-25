@@ -1,0 +1,21 @@
+README.md
+  s_37845acf5dcf94::t_af44f70cebb1ca 69
+apps/obsidian/default.nix
+  s_37845acf5dcf94::t_ef8dabd00eb424 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "831b4f1e15255db32e2d54405a6a32075e36d88c",
+  "prompts": {},
+  "sessions": {
+    "s_37845acf5dcf94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d930f55-116c-4c62-9a1c-96bb993a749b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
