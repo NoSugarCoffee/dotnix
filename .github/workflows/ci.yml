@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - "*.md"
       - "docs/**"
+      - ".sedulic/**"
       - "LICENSE"
       - "logo.png"
   # No paths-ignore on pull_request: branch protection requires lint,
@@ -39,8 +40,9 @@ env:
   HOME_CONFIGURATIONS: ${{ github.event_name == 'pull_request' && github.head_ref != 'chore/flake-update' && 'pullRequestHomeConfigurations' || 'homeConfigurations' }}
 
 jobs:
-  # Fast gate (~5s, no Nix): skips heavy jobs on docs-only PRs while letting
-  # lint, build-linux, and build-macos report `skipped` to branch protection.
+  # Fast gate (~5s, no Nix): skips heavy jobs when only docs or Sedulic's
+  # settings change, while letting lint, build-linux, and build-macos report
+  # `skipped` to branch protection.
   changes:
     runs-on: ubuntu-latest
     outputs:
