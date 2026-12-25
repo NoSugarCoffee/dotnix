@@ -26,10 +26,11 @@ curl -fsSL https://raw.githubusercontent.com/NoSugarCoffee/dotnix/main/scripts/b
 ```
 
 - Open a new terminal and re-run if Nix was just installed; re-run anytime to update.
-- Without a proxy on `lib/proxy.nix` (`127.0.0.1:7890`), bootstrap opens Clash Verge first — import a subscription and re-run.
+- Uses `lib/proxy.nix` (`127.0.0.1:7890`). If nothing listens, opens Clash Verge — or, when the daemon already routes there, exits telling you to start Clash or use `DOTNIX_DIRECT=1`.
+- If a managed shell still exports those proxy vars and Clash is down, `curl` fails before bootstrap — use the direct command below (it unsets them).
 
 <details>
-<summary>No proxy / VPN (<code>DOTNIX_DIRECT=1</code>)</summary>
+<summary>No proxy / VPN / dead shell proxy (<code>DOTNIX_DIRECT=1</code>)</summary>
 
 ```sh
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY \
@@ -88,14 +89,16 @@ let
   username = "liangliangdai";
 ```
 
+For no-clone bootstrap from your fork, curl your fork’s raw `scripts/bootstrap-macos.sh` URL (not upstream); keep that script’s `repo` / `branch` matching the fork.
+
 To enable daily auto-update PRs ([`.github/workflows/flake-update.yml`](.github/workflows/flake-update.yml)), add a fine-grained `UPDATE_PAT` secret (`contents: write`, `pull-requests: write`), turn on **Allow auto-merge**, and require `lint`, `build-linux`, and `build-macos` on `main`.
 
 ## 📝 Notes
 
 - **Shell & git:** Move `~/.zshrc` aside before switching (`zsh` is managed; local overrides go in `~/.zshrc-local`). `~/.gitconfig` is unmanaged.
 - **AI configs:** Codex (`apps/codex/managed.toml`) and Claude Code (`apps/claude-code/settings.nix`) stay writable outside managed keys; use `claude-profile NAME` for separate Claude accounts.
-- **macOS setup:** After the first switch, grant Accessibility and Screen Recording to `/Applications/CuaDriver.app` and `kitty`, approve Tailscale in `/Applications`, and enable new Chrome extensions per profile. Docker runs via `colima` (`colima stop && colima start --cpu 4 --memory 8`).
-- **Runtimes & extra packages:** `apps/asdf/default.nix` pins Go, Node, Java, and Maven (Python comes from nixpkgs). Non-nixpkgs packages come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) and [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (no Intel Mac builds).
+- **macOS setup:** After the first switch, grant Accessibility and Screen Recording to `/Applications/CuaDriver.app` and `kitty`, approve Tailscale in `/Applications`, then restart Chrome and enable new extensions per profile. Docker runs via `colima` (`colima stop && colima start --cpu 4 --memory 8`).
+- **Runtimes & extra packages:** `apps/asdf/default.nix` pins Go, Node, Java, and Maven (Python comes from nixpkgs). Non-nixpkgs packages come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) (x86_64-darwin builds locally via its overlay) and [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (no Intel Mac builds).
 
 ## 📄 License
 
