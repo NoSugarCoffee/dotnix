@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "ci"))
 
 import activation_log  # noqa: E402
+import changed_paths  # noqa: E402
 import report  # noqa: E402
 import smoke  # noqa: E402
 
@@ -288,7 +289,11 @@ class ShellVariableTest(unittest.TestCase):
 
     def test_no_bare_variable_before_non_ascii(self) -> None:
         bare = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])")
-        files = [REPO / ".github" / "workflows" / "ci.yml", *sorted((REPO / "ci").glob("*.sh"))]
+        files = [
+            REPO / ".github" / "workflows" / "ci.yml",
+            REPO / ".github" / "actions" / "build-target" / "action.yml",
+            *sorted((REPO / "ci").glob("*.sh")),
+        ]
         found = [
             f"{path.relative_to(REPO)}:{number}: {line.strip()}"
             for path in files
@@ -296,6 +301,78 @@ class ShellVariableTest(unittest.TestCase):
             if bare.search(line)
         ]
         self.assertEqual(found, [], "write ${name} before a non-ASCII character")
+
+
+class ChangedPathsTest(QuietTest):
+    def test_docs_only_paths_skip_ci(self) -> None:
+        for paths in (
+            ["README.md"],
+            ["AGENTS.md", "CLAUDE.md"],
+            ["docs/agents/domain.md", "docs/adr/001.md"],
+            ["LICENSE", "logo.png"],
+            ["./README.md"],
+        ):
+            with self.subTest(paths=paths):
+                self.assertFalse(changed_paths.needs_ci(paths))
+
+    def test_code_and_workflow_paths_trigger_ci(self) -> None:
+        for paths in (
+            [],
+            ["flake.nix"],
+            ["README.md", "apps/kitty/default.nix"],
+            [".github/workflows/ci.yml"],
+            [".github/workflows/agentic-wiki-writer.md"],
+            ["apps/foo/README.md"],
+        ):
+            with self.subTest(paths=paths):
+                self.assertTrue(changed_paths.needs_ci(paths))
+
+    def test_cli_writes_output_and_summary_on_skip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gh_output = Path(tmp) / "output"
+            gh_summary = Path(tmp) / "summary"
+            env = {
+                "GITHUB_OUTPUT": str(gh_output),
+                "GITHUB_STEP_SUMMARY": str(gh_summary),
+            }
+            old_env = {k: os.environ.get(k) for k in env}
+            try:
+                os.environ.update(env)
+                self.assertEqual(
+                    changed_paths.main(["--output", "run_ci", "--summary", "README.md", "docs/agents/domain.md"]),
+                    0,
+                )
+            finally:
+                for k, v in old_env.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            self.assertEqual(gh_output.read_text(encoding="utf-8"), "run_ci=false\n")
+            summary = gh_summary.read_text(encoding="utf-8")
+            self.assertIn("已跳过构建与测试", summary)
+            self.assertIn("`README.md`", summary)
+
+    def test_cli_skips_summary_when_ci_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gh_output = Path(tmp) / "output"
+            gh_summary = Path(tmp) / "summary"
+            env = {
+                "GITHUB_OUTPUT": str(gh_output),
+                "GITHUB_STEP_SUMMARY": str(gh_summary),
+            }
+            old_env = {k: os.environ.get(k) for k in env}
+            try:
+                os.environ.update(env)
+                self.assertEqual(changed_paths.main(["--output", "run_ci", "--summary", "flake.nix"]), 0)
+            finally:
+                for k, v in old_env.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            self.assertEqual(gh_output.read_text(encoding="utf-8"), "run_ci=true\n")
+            self.assertFalse(gh_summary.exists())
 
 
 if __name__ == "__main__":
