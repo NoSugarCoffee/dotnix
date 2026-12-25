@@ -304,13 +304,14 @@ class ShellVariableTest(unittest.TestCase):
 
 
 class ChangedPathsTest(QuietTest):
-    def test_docs_only_paths_skip_ci(self) -> None:
+    def test_docs_and_sedulic_settings_skip_ci(self) -> None:
         for paths in (
             ["README.md"],
             ["AGENTS.md", "CLAUDE.md"],
             ["docs/agents/domain.md", "docs/adr/001.md"],
             ["LICENSE", "logo.png"],
             ["./README.md"],
+            [".sedulic/workflow.yaml"],
         ):
             with self.subTest(paths=paths):
                 self.assertFalse(changed_paths.needs_ci(paths))
@@ -323,6 +324,8 @@ class ChangedPathsTest(QuietTest):
             [".github/workflows/ci.yml"],
             [".github/workflows/agentic-wiki-writer.md"],
             ["apps/foo/README.md"],
+            [".sedulic/workflow.yaml", "flake.nix"],
+            ["apps/foo/.sedulic/workflow.yaml"],
         ):
             with self.subTest(paths=paths):
                 self.assertTrue(changed_paths.needs_ci(paths))

@@ -1,7 +1,8 @@
 """Decide whether a PR's changed files need heavy CI (lint + Linux/macOS builds).
 
-Docs-only changes (root *.md, docs/**, LICENSE, logo.png) skip Nix builds and
-tests while keeping required status checks green via job-level conditionals.
+Changes to only docs (root *.md, docs/**, LICENSE, logo.png) or Sedulic's
+settings (.sedulic/**), which no build or test reads, skip Nix builds and tests
+while keeping required status checks green via job-level conditionals.
 Markdown files under .github/workflows/ are tested by unit tests, and files
 under apps/ can be linked into $HOME, so both still trigger CI.
 """
@@ -16,7 +17,7 @@ from collections.abc import Iterable
 DOC_FILES = frozenset({"LICENSE", "logo.png"})
 
 
-def is_doc_path(path: str) -> bool:
+def is_unbuilt_path(path: str) -> bool:
     normalized = path.strip().lstrip("/")
     while normalized.startswith("./"):
         normalized = normalized[2:]
@@ -24,7 +25,7 @@ def is_doc_path(path: str) -> bool:
         return False
     if normalized in DOC_FILES:
         return True
-    if normalized.startswith("docs/"):
+    if normalized.startswith(("docs/", ".sedulic/")):
         return True
     return "/" not in normalized and normalized.endswith(".md")
 
@@ -34,14 +35,14 @@ def needs_ci(paths: Iterable[str]) -> bool:
     if not cleaned:
         # Fail safe: if we cannot determine what changed, run full CI.
         return True
-    return any(not is_doc_path(path) for path in cleaned)
+    return any(not is_unbuilt_path(path) for path in cleaned)
 
 
 def render_skip_summary(paths: list[str]) -> str:
     listed = "、".join(f"`{path}`" for path in paths)
     return (
         "## 这次检查的结果\n\n"
-        "⏭ 本次只改了文档类文件，已跳过构建与测试。\n\n"
+        "⏭ 本次只改了文档或 Sedulic 设置，已跳过构建与测试。\n\n"
         f"变更文件：{listed}\n"
     )
 
@@ -61,7 +62,7 @@ def main(argv: list[str]) -> int:
     if run_ci:
         print(f"run_ci=true ({len(paths)} changed file(s))")
     else:
-        print(f"run_ci=false (docs-only change: {', '.join(paths)})")
+        print(f"run_ci=false (nothing to build: {', '.join(paths)})")
 
     if args.output:
         target = os.environ.get("GITHUB_OUTPUT")

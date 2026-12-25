@@ -1,5 +1,5 @@
 # What this repository changes in Sedulic's default workflow.
-apiVersion: ai-sdlc.io/v1alpha1
+apiVersion: sedulic/v1
 kind: Workflow
 metadata: { name: dotnix, extends: default@1 }
 spec:
