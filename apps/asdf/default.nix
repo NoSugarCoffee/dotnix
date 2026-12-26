@@ -6,6 +6,8 @@
 }:
 let
   inherit (import ../../lib/asdf-node.nix) nodeVersion;
+  # Pinned because it has a new release every few days; raise it by hand.
+  piRoamVersion = "1.12.0";
 in
 {
   home = {
@@ -130,7 +132,7 @@ in
         nodeRoot="$ASDF_DATA_DIR/installs/nodejs/${nodeVersion}"
         npm="$nodeRoot/bin/npm"
         if [ ! -x "$npm" ]; then
-          echo "warning: asdfLanguages: no npm in nodejs ${nodeVersion}, skipping @larksuite/cli" >&2
+          echo "warning: asdfLanguages: no npm in nodejs ${nodeVersion}, skipping @larksuite/cli and pi-roam" >&2
         elif [ -d "$nodeRoot/lib/node_modules/@larksuite/cli" ]; then
           # Present but unshimmed (wiped shims dir, interrupted reshim) leaves
           # lark-cli off PATH; reshimming is free, reinstalling is not.
@@ -144,6 +146,24 @@ in
           PATH="$nodeRoot/bin:$PATH" $DRY_RUN_CMD "$npm" install --global --allow-scripts=@larksuite/cli @larksuite/cli \
             && $DRY_RUN_CMD "$asdf" reshim nodejs ${nodeVersion} \
             || echo "warning: asdfLanguages: npm install @larksuite/cli failed" >&2
+        fi
+
+        # Pi Roam (the `pi-roam` server) is installed the same way, but pinned:
+        # an installed version other than the pin is replaced.
+        if [ -x "$npm" ]; then
+          piRoamJson="$nodeRoot/lib/node_modules/@earendil-works/pi-roam/package.json"
+          piRoamInstalled=""
+          if [ -f "$piRoamJson" ]; then
+            piRoamInstalled=$("$nodeRoot/bin/node" -p 'require(process.argv[1]).version' "$piRoamJson" 2>/dev/null)
+          fi
+          if [ "$piRoamInstalled" != "${piRoamVersion}" ]; then
+            PATH="$nodeRoot/bin:$PATH" $DRY_RUN_CMD "$npm" install --global @earendil-works/pi-roam@${piRoamVersion} \
+              && $DRY_RUN_CMD "$asdf" reshim nodejs ${nodeVersion} \
+              || echo "warning: asdfLanguages: npm install @earendil-works/pi-roam@${piRoamVersion} failed" >&2
+          elif [ ! -x "$ASDF_DATA_DIR/shims/pi-roam" ]; then
+            $DRY_RUN_CMD "$asdf" reshim nodejs ${nodeVersion} \
+              || echo "warning: asdfLanguages: asdf reshim for pi-roam failed" >&2
+          fi
         fi
         true # this subshell's own exit status must always be 0
       )
