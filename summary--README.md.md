@@ -1,3 +1,3 @@
-`17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5`
+`a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8`
 
-Overview and quick-start documentation for reproducible Home Manager dotfiles on Linux and macOS. Covers bootstrap, existing-Nix switches, managed package categories including Obsidian, daily just recipes, fork setup, local configuration boundaries, proxies, caches, and platform caveats.
+README overview: reproducible Home Manager dotfiles for Linux and macOS; quick-start commands for new macOS bootstrap and existing Nix installations; managed package matrix; just command reference; fork instructions; proxy, shell/git, AI settings, macOS permissions, asdf runtimes, and external package-cache notes.

@@ -1,11 +1,176 @@
 {
-  "Home": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"flake.nix","hash":"d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"},{"path":"home.nix","hash":"d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"},{"path":"justfile","hash":"c49b5b4af80bbe227ce46d14e5f8e9cdd1f3b0782535807b040ec7c018d9919d"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "Architecture": {"sourceFiles":[{"path":"flake.nix","hash":"d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"},{"path":"flake.lock","hash":"37c45efc9ac205c5bcf2014fa697bd17bcee9347161aa69f0e9f4d5a1f9c722b"},{"path":"home.nix","hash":"d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "Getting-Started": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"scripts/bootstrap-macos.sh","hash":"1608b021d2f52f20f4a3e0d4e696d36cf48342c5d62d5a07ebc712fc8e692dcb"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "Packages": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"flake.nix","hash":"d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"},{"path":"home.nix","hash":"d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"},{"path":"apps/obsidian/default.nix","hash":"85ef8fff9c7bb31bb18b4e4339c3955323626e40e9bc3febdc295c6eaecee50b"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "External-Package-Sources": {"sourceFiles":[{"path":"flake.nix","hash":"d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"},{"path":"flake.lock","hash":"37c45efc9ac205c5bcf2014fa697bd17bcee9347161aa69f0e9f4d5a1f9c722b"},{"path":"apps/nix/default.nix","hash":"fba4381ad567fa9093c889885383cb54d046af8420a6e86d1389fc9523000927"},{"path":"AGENTS.md","hash":"2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "Operations": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"justfile","hash":"c49b5b4af80bbe227ce46d14e5f8e9cdd1f3b0782535807b040ec7c018d9919d"},{"path":"home.nix","hash":"d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"},{"path":"apps/nix/default.nix","hash":"fba4381ad567fa9093c889885383cb54d046af8420a6e86d1389fc9523000927"},{"path":"apps/asdf/default.nix","hash":"1312ebd401bb99a9be8387fa9ecaabd5bb220673e095e5bca894f2fbcbadbdd6"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "For-Agents": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"AGENTS.md","hash":"2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "AGENTS.md": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"AGENTS.md","hash":"2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"},
-  "llms.txt": {"sourceFiles":[{"path":"README.md","hash":"17b5823b5bd10feee0b838319974369c055cbcb3ee8259ee2b5f1fa2538a7ca5"},{"path":"AGENTS.md","hash":"2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"}],"templateHash":"6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae","generatedAt":"2026-12-25T10:15:00Z"}
+  "Home": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "flake.nix",
+        "hash": "d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"
+      },
+      {
+        "path": "home.nix",
+        "hash": "d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"
+      },
+      {
+        "path": "justfile",
+        "hash": "c49b5b4af80bbe227ce46d14e5f8e9cdd1f3b0782535807b040ec7c018d9919d"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "Architecture": {
+    "sourceFiles": [
+      {
+        "path": "flake.nix",
+        "hash": "d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"
+      },
+      {
+        "path": "flake.lock",
+        "hash": "1a90f1bddae5547141df1a4d222cdcb91990b23de6ee48a92a1ca1a9c8b4f8a8"
+      },
+      {
+        "path": "home.nix",
+        "hash": "d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "Getting-Started": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "scripts/bootstrap-macos.sh",
+        "hash": "1608b021d2f52f20f4a3e0d4e696d36cf48342c5d62d5a07ebc712fc8e692dcb"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "Packages": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "flake.nix",
+        "hash": "d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"
+      },
+      {
+        "path": "home.nix",
+        "hash": "d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"
+      },
+      {
+        "path": "apps/obsidian/default.nix",
+        "hash": "85ef8fff9c7bb31bb18b4e4339c3955323626e40e9bc3febdc295c6eaecee50b"
+      },
+      {
+        "path": "apps/antigravity-cli/default.nix",
+        "hash": "3ef86ab571a83def63c9bcfd64089ccd7d5179282a7fcff138021e2345203fd0"
+      },
+      {
+        "path": "apps/antigravity-cli/managed.json",
+        "hash": "631d0e65a233dfeac084d1f9236dd239742dc2204fac8e1da5089e60dbdb90d5"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "External-Package-Sources": {
+    "sourceFiles": [
+      {
+        "path": "flake.nix",
+        "hash": "d4179ee27871c882a3288e15878f5ea0d2cff8bcfbdee5bdd120c0bacd7f0e52"
+      },
+      {
+        "path": "flake.lock",
+        "hash": "1a90f1bddae5547141df1a4d222cdcb91990b23de6ee48a92a1ca1a9c8b4f8a8"
+      },
+      {
+        "path": "apps/nix/default.nix",
+        "hash": "fba4381ad567fa9093c889885383cb54d046af8420a6e86d1389fc9523000927"
+      },
+      {
+        "path": "AGENTS.md",
+        "hash": "2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "Operations": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "justfile",
+        "hash": "c49b5b4af80bbe227ce46d14e5f8e9cdd1f3b0782535807b040ec7c018d9919d"
+      },
+      {
+        "path": "home.nix",
+        "hash": "d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b"
+      },
+      {
+        "path": "apps/nix/default.nix",
+        "hash": "fba4381ad567fa9093c889885383cb54d046af8420a6e86d1389fc9523000927"
+      },
+      {
+        "path": "apps/asdf/default.nix",
+        "hash": "1312ebd401bb99a9be8387fa9ecaabd5bb220673e095e5bca894f2fbcbadbdd6"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "For-Agents": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "AGENTS.md",
+        "hash": "2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "AGENTS.md": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "AGENTS.md",
+        "hash": "2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  },
+  "llms.txt": {
+    "sourceFiles": [
+      {
+        "path": "README.md",
+        "hash": "a2a9a1118fea497d7487cc9d7a9a115c58ee7f1c939be6d759be9249de8938b8"
+      },
+      {
+        "path": "AGENTS.md",
+        "hash": "2e7e3ac859e8544fd11122fa546679d80a0fa4b56533fb067441cbf7e4bb2cab"
+      }
+    ],
+    "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
+    "generatedAt": "2026-12-26T00:00:00Z"
+  }
 }

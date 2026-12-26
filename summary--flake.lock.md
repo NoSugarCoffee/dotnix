@@ -1,3 +1,3 @@
-`37c45efc9ac205c5bcf2014fa697bd17bcee9347161aa69f0e9f4d5a1f9c722b`
+`1a90f1bddae5547141df1a4d222cdcb91990b23de6ee48a92a1ca1a9c8b4f8a8`
 
-Locks nixpkgs 26.05, nixpkgs-darwin, nixpkgs-unstable, Home Manager 26.05, llm-agents, nur-packages, and supporting inputs. Automated flake updates refresh these revisions.
+Pinned flake lockfile for nixpkgs, Darwin nixpkgs, unstable nixpkgs, Home Manager, llm-agents, and nur-packages inputs.
