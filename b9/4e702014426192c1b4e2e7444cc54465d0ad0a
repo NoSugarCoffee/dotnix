@@ -1,0 +1,31 @@
+README.md
+  s_a51b8c286c8ad2::t_14a7a5a236acaa 99
+apps/antigravity-cli/default.nix
+  s_a51b8c286c8ad2::t_ead28b103bec02 1-12
+tests/test_managed_settings.py
+  s_efb21936acdca9::t_9b754ed47b699a 153-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "b94e702014426192c1b4e2e7444cc54465d0ad0a",
+  "prompts": {},
+  "sessions": {
+    "s_a51b8c286c8ad2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b419bb5-cf11-40d0-a7a6-e23123ca5529",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    },
+    "s_efb21936acdca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc5081fb-566b-485a-95ce-8515eea009ec",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
