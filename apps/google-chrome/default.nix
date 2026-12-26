@@ -10,26 +10,8 @@
   home.file."Applications/Google Chrome.app" = lib.mkIf pkgs.stdenv.isDarwin {
     source = config.lib.file.mkOutOfStoreSymlink "${homeDirectory}/${config.targets.darwin.copyApps.directory}/Google Chrome.app";
   };
-  programs.google-chrome = {
-    enable = pkgs.stdenv.isDarwin;
-    package = null;
-    extensions = map (id: { inherit id; }) (
-      lib.attrValues {
-        "Bitwarden" = "nngceckbapebfimnlniiiahkandclblb";
-        "Buster" = "mpbjkejclgfgadiemmefgebjfooflfhl";
-        "docu.md Markdown Viewer" = "jekhhoflgcfoikceikgeenibinpojaoi";
-        "Google Docs Offline" = "ghbmnnjooekpmoecnnnilnnbdlolhkhi";
-        "Grammarly" = "kbfnbcaeplbcioakkpcpgfkobkghlhen";
-        "JSONView" = "cgphfnglahpambfhocchajalljaeegef";
-        "Obsidian Web Clipper" = "cnjifjpddelmedmihgijeibhnjfabmlf";
-        "React Developer Tools" = "fmkadmapgofadopljbjfkapdkoienihi";
-        "RSS Subscription Extension" = "nlbjncdgjeocebhnmkbbbdekmmmcbfjd";
-        "Sourcegraph" = "dgjhfomjieaadpoljlnidmbgkdffpack";
-        "Tampermonkey" = "dhdgffkkebhmkfjojejmpbldmpobfkfo";
-        "Doubao" = "dbjibobgilijgolhjdcbdebjhejelffo";
-        # Feeds tabs and bookmarks to apps/vicinae.
-        "Vicinae Integration" = "kcmipingpfbohfjckomimmahknoddnke";
-      }
-    );
-  };
+  # Not programs.google-chrome.extensions: on Darwin those links live in
+  # ~/Library/Application Support/Google/Chrome/External Extensions, which macOS
+  # TCC locks (com.apple.macl) once Chrome runs. Non-Full-Disk-Access terminals
+  # then fail linkGeneration with EPERM and no prompt; see #423.
 }
