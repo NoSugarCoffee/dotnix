@@ -150,6 +150,36 @@ class ManagedSettingsTest(unittest.TestCase):
 
         self.assertIs(json.loads(target.read_text())["autoMemoryEnabled"], False)
 
+    def test_fresh_antigravity_settings_creates_managed_keys_with_mode_600(self) -> None:
+        managed = (REPO / "apps" / "antigravity-cli" / "managed.json").read_text()
+        target = self.dir / ".gemini" / "antigravity-cli" / "settings.json"
+
+        self.assertTrue(managed_settings.sync("json", managed, "{}\n", target, 0o600))
+
+        self.assertEqual(json.loads(target.read_text()), json.loads(managed))
+        self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
+
+    def test_switch_resets_antigravity_managed_keys_and_keeps_machine_state(self) -> None:
+        managed = (REPO / "apps" / "antigravity-cli" / "managed.json").read_text()
+        target = self.dir / ".gemini" / "antigravity-cli" / "settings.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({
+            "model": "Gemini Neon (High)",
+            "trustedWorkspaces": ["/work"],
+            "agentMode": "auto",
+            "toolPermission": "request-review",
+            "enableTerminalSandbox": True,
+        }))
+
+        self.assertTrue(managed_settings.sync("json", managed, "{}\n", target, 0o600))
+
+        settings = json.loads(target.read_text())
+        self.assertEqual(settings["model"], "Gemini Neon (High)")
+        self.assertEqual(settings["trustedWorkspaces"], ["/work"])
+        self.assertIs(settings["enableTerminalSandbox"], False)
+        for key, value in json.loads(managed).items():
+            self.assertEqual(settings[key], value)
+
     def test_json_keeps_non_ascii_unescaped(self) -> None:
         target = self.dir / "settings.json"
         target.write_text('{"note": "中文"}')
