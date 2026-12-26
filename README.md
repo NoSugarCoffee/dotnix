@@ -96,7 +96,7 @@ To enable daily auto-update PRs ([`.github/workflows/flake-update.yml`](.github/
 ## 📝 Notes
 
 - **Shell & git:** Move `~/.zshrc` aside before switching (`zsh` is managed; local overrides go in `~/.zshrc-local`). `~/.gitconfig` is unmanaged.
-- **AI configs:** Codex (`apps/codex/managed.toml`) and Claude Code (`apps/claude-code/settings.nix`) stay writable outside managed keys; use `claude-profile NAME` for separate Claude accounts.
+- **AI configs:** Codex (`apps/codex/managed.toml`), Claude Code (`apps/claude-code/settings.nix`), and Antigravity CLI (`apps/antigravity-cli/managed.json`) stay writable outside managed keys; use `claude-profile NAME` for separate Claude accounts.
 - **macOS setup:** After the first switch, grant Accessibility and Screen Recording to `/Applications/CuaDriver.app` and `kitty`, approve Tailscale in `/Applications`, then restart Chrome and enable new extensions per profile. Docker runs via `colima` (`colima stop && colima start --cpu 4 --memory 8`).
 - **Runtimes & extra packages:** `apps/asdf/default.nix` pins Go, Node, Java, and Maven (Python comes from nixpkgs). Non-nixpkgs packages come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) (x86_64-darwin builds locally via its overlay) and [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (no Intel Mac builds).
 

@@ -1,0 +1,7 @@
+{
+  "agentMode": "accept-edits",
+  "toolPermission": "always-proceed",
+  "allowNonWorkspaceAccess": true,
+  "artifactReviewPolicy": "always-proceed",
+  "enableTerminalSandbox": false
+}
