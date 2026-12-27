@@ -29,7 +29,7 @@
       },
       {
         "path": "flake.lock",
-        "hash": "1a90f1bddae5547141df1a4d222cdcb91990b23de6ee48a92a1ca1a9c8b4f8a8"
+        "hash": "51e8b348599633cd9531d7e39d26be984295d26fe9798673fb901a87c72e0b52"
       },
       {
         "path": "home.nix",
@@ -37,7 +37,7 @@
       }
     ],
     "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
-    "generatedAt": "2026-12-26T00:00:00Z"
+    "generatedAt": "2026-12-27T00:00:00Z"
   },
   "Getting-Started": {
     "sourceFiles": [
@@ -91,7 +91,7 @@
       },
       {
         "path": "flake.lock",
-        "hash": "1a90f1bddae5547141df1a4d222cdcb91990b23de6ee48a92a1ca1a9c8b4f8a8"
+        "hash": "51e8b348599633cd9531d7e39d26be984295d26fe9798673fb901a87c72e0b52"
       },
       {
         "path": "apps/nix/default.nix",
@@ -103,7 +103,7 @@
       }
     ],
     "templateHash": "6b7a3efaec4cf3a9898585aeb9b826cb072c3ca9dcc91eea6349b043cc3012ae",
-    "generatedAt": "2026-12-26T00:00:00Z"
+    "generatedAt": "2026-12-27T00:00:00Z"
   },
   "Operations": {
     "sourceFiles": [
