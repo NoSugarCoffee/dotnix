@@ -1,3 +1,2 @@
-`sha256: a20f91ed42e559a6bf7fcf4eba3a6f26fcba3a12d8146262fff6a3adce1be728`
-
-Provides switch, build, generations, show, update, and test recipes. Targets are derived from USER, architecture, and OS and use local-flake.sh for account resolution.
+hash: c49b5b4af80bbe227ce46d14e5f8e9cdd1f3b0782535807b040ec7c018d9919d
+justfile derives USER, SYSTEM, and CONFIG; recipes are switch, generations, build, show, update, test, and lint. Test uses nix-provided bash/rsync/coreutils; lint delegates to scripts/lint.sh.

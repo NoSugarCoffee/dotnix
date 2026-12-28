@@ -1,3 +1,2 @@
-`sha256: 38a7bace2bef3fcd3e93d7dea0c688a4d61390b5a3ba31db8af18d7f73e54aa9`
-
-Imports app modules, configures packages/settings/shell/proxy and platform services, copies macOS apps with ownership routing, and runs activation for agent settings, Pi extensions, Nix GC, asdf, and launch services.
+hash: d28f86f6c5153ce1810773c6c6527cb32a65c4d21a0a0106cb7f914e6e28dd8b
+home.nix imports every apps directory, sets account/state/session path, and defines Darwin app-copy activation routing system-extension bundles to /Applications and other apps to the Home Manager Applications folder.

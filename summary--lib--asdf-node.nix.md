@@ -1,3 +1,3 @@
-`c6ac2c4aa0c9ad015b005942ba20153447b1c9de33cf47ac9a0c4893307ada0f`
+`510ab4ab174c4282b31f2d7c016a88ee23947c5df5d0393e0f1c7ada04bc1ef2`
 
-Exports the shared asdf Node version `26.7.0` used by Pi and other npm activation paths.
+Exports the shared asdf Node version `26.15.1` used by activation paths that install npm tools.
