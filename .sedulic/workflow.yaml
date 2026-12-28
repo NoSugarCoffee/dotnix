@@ -1,9 +1,56 @@
-# What this repository changes in Sedulic's default workflow.
-apiVersion: sedulic/v1
+apiVersion: sedulic/v2
 kind: Workflow
-metadata: { name: dotnix, extends: default@1 }
+metadata:
+  name: dotnix
 spec:
-  nodes:
-    # A person accepts the approach before any code is written.
-    plan: { kind: agent, role: planner, with: { enabled: true } }
-  edges: []
+  steps:
+    # An agent checks whether the issue is clear.
+    - name: refinement
+      enabled: true
+      ask: when-unsure          # always, when-unsure or never
+
+    # An agent writes a plan before the code.
+    - name: plan
+      enabled: true
+      ask: always               # always, when-unsure or never
+
+    # An agent writes the change. Nothing to set.
+    - name: develop
+
+    # GitHub's checks, then two more tests. A failure goes back to develop.
+    - name: test
+      maxReturns: 2
+      acceptanceTest: true      # an agent tries every point on the running program
+      mutationTest: true        # faults are put in on purpose, and a test has to notice
+      # program:                # needed by both tests: how your program starts
+      #   build: npm ci
+      #   start: npm start -- --port $PORT
+      #   ready: http://127.0.0.1:$PORT/
+
+    # Other agents judge the change. A no goes back to develop.
+    - name: review
+      maxReturns: 2
+      reviewers: [code-reviewer, test-reviewer, security-reviewer]
+      standardRules:            # required, note or off
+        does-what-was-asked: required
+        no-wrong-behavior: required
+        nothing-else-breaks: required
+        not-too-complicated: note
+        behavior-has-test: required
+        tests-can-fail: required
+        no-test-weakened: required
+        no-secret: required
+        input-is-safe: required
+        access-is-checked: required
+        dependency-worth-risk: note
+      rules: []                 # your own rules, one sentence each
+
+    # A person says yes or no. A no goes back to develop. Nothing to set.
+    - name: approve
+
+    # Sedulic brings the change into the main branch. Nothing to set.
+    - name: merge
+
+  automations:
+    concurrency: 2              # how many issues with the label work at the same time
+    schedules: []               # issues that Sedulic creates at a fixed time
