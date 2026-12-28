@@ -148,10 +148,6 @@ via = "asdf"
 bin = "lark-cli"
 via = "asdf"
 
-[[tools]]
-bin = "pi-roam"
-via = "asdf"
-
 [[apps]]
 name = "Google Chrome.app"
 folder = "user"
