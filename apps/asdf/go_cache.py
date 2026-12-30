@@ -34,12 +34,23 @@ def start_go(wrapper, args):
         os.environ["GOFLAGS"] = (flags + " -trimpath").strip()
     if not os.environ.get("GOCACHE"):
         os.environ["GOCACHE"] = str(CACHE)
-    if os.environ["GOCACHE"] == str(CACHE):
+    if same_cache(os.environ["GOCACHE"]):
         # exec preserves this shared lock for the lifetime of the Go command.
         lock = open_lock()
         fcntl.flock(lock, fcntl.LOCK_SH)
         os.set_inheritable(lock.fileno(), True)
     os.execv(candidate, [str(candidate), *args])
+
+
+def same_cache(path):
+    # Go requires an absolute GOCACHE; ~ and relative values disable the cache.
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        return False
+    try:
+        return candidate.resolve() == CACHE.resolve()
+    except OSError:
+        return False
 
 
 def open_lock():
@@ -65,7 +76,8 @@ def inspect(path):
         if len(children) == 1:
             child = children[0].lstat()
             if stat.S_ISREG(child.st_mode) and child.st_mode & 0o111:
-                return Entry(info.st_mtime_ns, path, child.st_ino, child.st_blocks * 512, children[0].name)
+                size = (info.st_blocks + child.st_blocks) * 512
+                return Entry(info.st_mtime_ns, path, child.st_ino, size, children[0].name)
 
 
 def entries(root):
