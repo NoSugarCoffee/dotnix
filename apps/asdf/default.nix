@@ -9,6 +9,8 @@ let
 in
 {
   home = {
+    file.".local/share/dotnix/go/bin/go".source = ./go;
+    file.".local/share/dotnix/go/cache.py".source = ./go_cache.py;
     packages = [ pkgs.asdf-vm ];
     # Keeps Go/Node at whatever asdf considers "latest"; Java is pinned to
     # explicit Temurin builds instead, because the JVM ecosystem is picky about
@@ -166,7 +168,10 @@ in
     # asdf itself comes from home.packages; this exposes the shims it installs
     # into (~/.asdf/shims) so `go`/`node`/`python`/`java` resolve without
     # extra shell config.
-    sessionPath = [ "${homeDirectory}/.asdf/shims" ];
+    sessionPath = lib.mkBefore [
+      "${homeDirectory}/.local/share/dotnix/go/bin"
+      "${homeDirectory}/.asdf/shims"
+    ];
   };
   # mvn (and other JVM launchers) resolve Java through JAVA_HOME -- on
   # macOS falling back to /usr/libexec/java_home, which knows nothing
@@ -179,6 +184,7 @@ in
   # .zshrc runs after it, so move the shims back to the front there.
   programs.zsh.initContent = ''
     path=("$HOME/.asdf/shims" ''${path:#$HOME/.asdf/shims})
+    path=("$HOME/.local/share/dotnix/go/bin" ''${path:#$HOME/.local/share/dotnix/go/bin})
     [ -f "$HOME/.asdf/plugins/java/set-java-home.zsh" ] && . "$HOME/.asdf/plugins/java/set-java-home.zsh"
   '';
 }
