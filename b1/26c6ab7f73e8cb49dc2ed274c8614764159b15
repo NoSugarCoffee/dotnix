@@ -1,0 +1,27 @@
+README.md
+  s_df328a7a88473f::t_2393ebf75e04e3 103-120
+apps/asdf/default.nix
+  s_df328a7a88473f::t_1b24c9d212da6d 12-13,171-174,187
+apps/asdf/go
+  s_df328a7a88473f::t_c6688f0c40590f 1-2
+apps/asdf/go_cache.py
+  s_df328a7a88473f::t_fa2e40cafcee18 1-153
+tests/test_go_cache.py
+  s_df328a7a88473f::t_1f1597127afed9 1-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "b126c6ab7f73e8cb49dc2ed274c8614764159b15",
+  "prompts": {},
+  "sessions": {
+    "s_df328a7a88473f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c2a5-cdbb-7a92-bae6-6223684a66c1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
