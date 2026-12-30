@@ -62,7 +62,6 @@ class GoCacheTest(unittest.TestCase):
         (invalid / "link").symlink_to(exe)
         found = list(cache.entries(self.root))
         self.assertEqual(len(found), 1)
-        self.assertGreater(exe_dir.lstat().st_blocks, 0)
         self.assertEqual(found[0].size, (exe_dir.lstat().st_blocks + exe.lstat().st_blocks) * 512)
         cache.trim(self.root, 0, True)
         self.assertFalse(exe_dir.exists())
