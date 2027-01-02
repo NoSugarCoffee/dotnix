@@ -100,6 +100,24 @@ To enable daily auto-update PRs ([`.github/workflows/flake-update.yml`](.github/
 - **macOS setup:** After the first switch, grant Accessibility and Screen Recording to `/Applications/CuaDriver.app` and `kitty`, approve Tailscale in `/Applications`, then restart Chrome and enable new extensions per profile. Docker runs via `colima` (`colima stop && colima start --cpu 4 --memory 8`).
 - **Runtimes & extra packages:** `apps/asdf/default.nix` pins Go, Node, Java, and Maven (Python comes from nixpkgs). Non-nixpkgs packages come from [NoSugarCoffee/nur-packages](https://github.com/NoSugarCoffee/nur-packages) (x86_64-darwin builds locally via its overlay) and [numtide/llm-agents.nix](https://github.com/numtide/llm-agents.nix) (no Intel Mac builds).
 
+### Go build cache
+
+The `go` wrapper in `~/.local/share/dotnix/go/bin` delegates to the next Go toolchain on PATH.
+It sets `-trimpath` so identical packages can share build output across checkout paths. For
+debugging with absolute source paths, use `go build -trimpath=false`. The wrapper preserves
+explicit `GOFLAGS` options and a custom `GOCACHE` in the environment. Services that set their
+own PATH can prepend the same wrapper directory.
+
+All projects share one `dotnix-go-build` directory under `~/Library/Caches` on macOS or
+`~/.cache` on Linux. Inspect it with `python3 -I ~/.local/share/dotnix/go/cache.py --report`.
+The separate hourly Orca automation uses `--needed` as its precheck and `--apply` to trim.
+Home Manager installs the scripts. On a new host, configure the schedule in Orca.
+
+At 50 GB, cleanup removes the least recently used entries until about 30 GB remain.
+Below 80 GB of free disk space it can remove more. The thresholds are soft because cleanup
+defers while a wrapped build holds the cache lock. Custom caches and downloaded modules
+stay outside the cleanup scope.
+
 ## 📄 License
 
 MIT — see [LICENSE](LICENSE).
