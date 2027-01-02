@@ -79,11 +79,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1798776771,
-        "narHash": "sha256-e4+iEKRHdc422ZxXpDYOyH3MiCwhgU0jB6FvkTGEX1o=",
+        "lastModified": 1798866774,
+        "narHash": "sha256-j31GPWl4Tyz9WfWDKSb5J6Tr+FOHHXODh46CWZZ0WEM=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "0ba35a7cc90bde0fface5ade51b481387d23dcc6",
+        "rev": "04dafa689d251a4fcd2abc9d1d34b6cc4d30d351",
         "type": "github"
       },
       "original": {
@@ -177,11 +177,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798777473,
-        "narHash": "sha256-V9V/Ixk4BnHSk3NZGD4wScM6MIo86NKmwt9xVKHBPe4=",
+        "lastModified": 1798862226,
+        "narHash": "sha256-7jtfPVjdYvvZv2k28p9PDLVz8a1xF0dMUtbuo/Y8zro=",
         "owner": "NoSugarCoffee",
         "repo": "nur-packages",
-        "rev": "2b04b4b07e2e97cf827c9f319a25b21c0c9d8038",
+        "rev": "746a942806f3954806fc690fc0334aa42e2f201b",
         "type": "github"
       },
       "original": {
